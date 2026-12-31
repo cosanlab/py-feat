@@ -32,11 +32,9 @@ def detector_capabilities():
     detector class accepts. JSON-serializable (None stays None -> null)."""
     from feat.detector import Detectorv1
     from feat.detector_v2 import Detectorv2
-    from feat.MPDetector import MPDetector
     return {
         "Detectorv1": Detectorv1.SUPPORTED_MODELS,
         "Detectorv2": Detectorv2.SUPPORTED_MODELS,
-        "MPDetector": MPDetector.SUPPORTED_MODELS,
     }
 # Currently supported pre-trained detectors
 PRETRAINED_MODELS = {

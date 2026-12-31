@@ -14,7 +14,6 @@ from tqdm import tqdm
 import numpy as np
 import pandas as pd
 from huggingface_hub import hf_hub_download, PyTorchModelHubMixin
-from collections import OrderedDict
 
 from feat.emo_detectors.ResMaskNet.resmasknet_test import (
     ResMasking,
@@ -448,9 +447,7 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
             self.gaze_detector = load_l2cs_from_hf(device=self.device)
         else:
             raise ValueError(
-                f"gaze_model must be 'l2cs' or None for Detectorv1; got {gaze_model!r}. "
-                f"The geometric path requires MediaPipe iris landmarks and is "
-                f"only available on MPDetector."
+                f"gaze_model must be 'l2cs' or None for Detectorv1; got {gaze_model!r}."
             )
 
     def __repr__(self):

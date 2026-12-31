@@ -552,7 +552,8 @@ class Fex(DataFrame):
 
         - **Detectorv1** (``Detectorv1(landmark_model="mobilefacenet")``) outputs
           136-d ``[x_0..x_67, y_0..y_67]`` (axis-major) — returned as-is.
-        - **MPDetector** outputs the 478-vertex MediaPipe FaceMesh as 1434
+        - A Fex saved from the removed ``MPDetector`` holds the 478-vertex
+          MediaPipe FaceMesh as 1434
           named columns ``x_i / y_i / z_i`` (i in 0..477), in image-space
           pixels. The 68 dlib-equivalent vertices are sampled by name via
           ``DLIB68_FROM_MP478`` (see ``feat.utils.blendshape_to_au``); z dropped.
@@ -1816,7 +1817,7 @@ class Fex(DataFrame):
             Py-Feat's AU landmark model; 'au_regions' / 'blendshape_regions' to
             shade the dense-mesh AU / ARKit-blendshape regions
             (feat.plotting.plot_face_regions) by this frame's detected
-            intensities. ('blendshape_regions' needs a Detectorv2 / MPDetector
+            intensities. ('blendshape_regions' needs a Detectorv2
             detection.) Defaults to 'landmarks'.
             faceboxes (bool, optional): Whether to draw the bounding box around detected
             faces. Only applies if faces='landmarks'. Defaults to True.
@@ -2011,7 +2012,7 @@ class Fex(DataFrame):
                             if not self.blendshape_columns:
                                 raise ValueError(
                                     "faces='blendshape_regions' requires blendshape "
-                                    "detections (Detectorv2 / MPDetector)."
+                                    "detections (Detectorv2)."
                                 )
                             region_names = load_blendshape_region_map().keys()
                         values = {

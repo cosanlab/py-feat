@@ -17,19 +17,11 @@ import torch
 
 from feat.detector import Detectorv1
 from feat.detector_v2 import Detectorv2
-from feat.MPDetector import MPDetector
 
 
 @pytest.mark.network
 def test_detector_device_auto_constructs():
     det = Detectorv1(device="auto")
-    assert isinstance(det.device, torch.device)
-    assert det.device.type in {"cuda", "mps", "cpu"}
-
-
-@pytest.mark.network
-def test_mpdetector_device_auto_constructs():
-    det = MPDetector(face_model="retinaface", device="auto")
     assert isinstance(det.device, torch.device)
     assert det.device.type in {"cuda", "mps", "cpu"}
 

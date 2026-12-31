@@ -36,8 +36,8 @@ cross_references: true
 # Auto-generated API reference (Workstream E) from feat's Google-style
 # docstrings. Griffe reads source straight from the repo root (..), so the
 # build never imports feat (no torch load / model download). Curated to the
-# user-facing API; model-internal detector subpackages and the experimental,
-# soon-to-be-removed MPDetector are intentionally omitted. Appends an "API
+# user-facing API; model-internal detector subpackages are intentionally
+# omitted. Appends an "API
 # Reference" nav section automatically — no toc entry needed. Requires
 # `pip install 'marimo-book[api]'`.
 api_docs:
