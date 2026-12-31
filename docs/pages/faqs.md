@@ -17,7 +17,7 @@ Within a frame, faces are returned in the order the face detector emits them —
 
 ### Py-feat is treating the same person as multiple identities or treating different people as the same identity
 
-Similar to the previous issue, you can control the sensitivity of how confidently identity embeddings are retreated as different using the `face_identity_threshold` argument to `Detectorv1.detect()` from the default of `0.8` to something higher or lower. This will make the detector more conservative or liberal respectively, in how distinct identity embeddings have to be to be considered different people.
+Similar to the previous issue, you can control the sensitivity of how confidently identity embeddings are retreated as different using the `face_identity_threshold` argument to `Detectorv1.detect()` from its default (`0.4` for the ArcFace identity model, `0.7` for FaceNet) to something higher or lower. This will make the detector more conservative or liberal respectively, in how distinct identity embeddings have to be to be considered different people.
 
 ### How can I speed things up and control memory usage?
 

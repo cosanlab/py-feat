@@ -4,12 +4,15 @@ These hit the network on first run (downloads py-feat/face_multitask_v2 +
 arcface_r50 + the timm backbone). Kept lightweight: one single-face and one
 multi-face image, plus schema + value-range + batch-consistency checks.
 """
+import os
+
 import numpy as np
 import pytest
 import torch
 
 from feat import Detectorv2
 from feat.data import Fex
+from feat.utils.io import get_test_data_path
 from feat.utils import MP_BLENDSHAPE_NAMES
 from feat.multitask import (
     AU_COLUMNS_V2,
@@ -259,3 +262,35 @@ def test_face_batch_size_bounds_model_calls(detector, multi_face_img, monkeypatc
 def test_face_batch_size_validated():
     with pytest.raises(ValueError, match="face_batch_size"):
         Detectorv2(device="cpu", face_batch_size=0)
+
+
+# Identity: aligned ArcFace crop + calibrated default threshold.
+
+
+_ONE_PERSON_VIDEO = os.path.join(get_test_data_path(), "WolfgangLanger_Pexels.mp4")
+
+
+def test_one_person_video_is_one_identity(detector):
+    """The old default (unaligned crop, threshold 0.8) split this one-person
+    clip into 11 identities."""
+    fex = detector.detect(_ONE_PERSON_VIDEO, data_type="video", skip_frames=24,
+                          batch_size=4, progress_bar=False)
+    assert len(fex) >= 15
+    assert fex["Identity"].nunique() == 1
+
+    # Every face is close to the person's mean embedding once the crop is aligned.
+    emb = fex.identity_embeddings.to_numpy(dtype=float)
+    emb = emb / np.linalg.norm(emb, axis=1, keepdims=True)
+    centre = emb.mean(axis=0)
+    assert (emb @ (centre / np.linalg.norm(centre))).min() > 0.5
+
+
+def test_identities_assigned_per_batch_match_a_single_pass(detector, multi_face_img):
+    """detect() labels identities batch by batch; recomputing over the finished
+    Fex in one pass gives the same labels."""
+    video = detector.detect(_ONE_PERSON_VIDEO, data_type="video", skip_frames=24,
+                            batch_size=4, progress_bar=False)
+    assert list(video["Identity"]) == list(video.compute_identities()["Identity"])
+    image = detector.detect(multi_face_img, progress_bar=False)
+    assert sorted(image["Identity"]) == [f"Person_{i}" for i in range(5)]
+    assert list(image["Identity"]) == list(image.compute_identities()["Identity"])

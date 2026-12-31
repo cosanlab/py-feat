@@ -12,6 +12,9 @@ __all__ = [
     "calc_hist_auc",
     "softmax",
     "cluster_identities",
+    "IdentityGallery",
+    "default_identity_threshold",
+    "identity_names",
     "regress",
     "downsample",
     "upsample",
@@ -405,46 +408,134 @@ def _normalize_rows(emb):
     return emb / norms
 
 
-def _cluster_gallery(normed, threshold):
-    """Incremental 'leader' clustering. Each embedding (in order) joins the
-    nearest running identity centroid whose cosine similarity is >= threshold,
-    otherwise it starts a new identity; the matched centroid is updated as a
-    running mean and re-normalized.
+# Cosine-similarity cutoff for "same person", per identity model. Chosen as the
+# best single-pass clustering threshold on held-out LFW identities (see
+# scripts/bench_identity.py); the old universal 0.8 split one person into many.
+DEFAULT_IDENTITY_THRESHOLDS = {"arcface": 0.4, "arcface_r50": 0.4, "facenet": 0.7}
 
-    O(N·K) time and O(K·D) memory (K = number of identities) — no N×N matrix,
-    so it scales to arbitrarily large inputs. Single-pass, so labels are
-    order-dependent (a property shared by any streaming scheme).
+
+def default_identity_threshold(identity_model=None):
+    """Default clustering threshold for ``identity_model`` (ArcFace's if unknown)."""
+    return DEFAULT_IDENTITY_THRESHOLDS.get(identity_model, DEFAULT_IDENTITY_THRESHOLDS["arcface"])
+
+
+class IdentityGallery:
+    """Single-pass ('leader') identity clustering with running centroids.
+
+    Each embedding joins the nearest identity centroid whose cosine similarity
+    is >= ``threshold``, otherwise it starts a new identity; the matched
+    centroid is updated as a running mean and re-normalized.
+
+    State is O(K·D) for K identities, and ``assign`` can be called batch after
+    batch, so identities can be labelled while a long video is still being
+    processed. Calling it once with everything, or repeatedly with consecutive
+    slices, gives the same labels. Single-pass, so labels depend on input order.
     """
-    N, D = normed.shape
-    labels = np.empty(N, dtype=np.int64)
-    cap = 64
-    cent = np.zeros((cap, D), dtype=normed.dtype)   # normalized running-mean centroids
-    counts = np.zeros(cap, dtype=np.int64)
-    K = 0
-    for i in range(N):
-        e = normed[i]
+
+    def __init__(self, threshold):
+        self.threshold = float(threshold)
+        self.n_identities = 0
+        self._centroids = None
+        self._counts = np.zeros(0, dtype=np.int64)
+
+    def _reserve(self, dim, dtype):
+        if self._centroids is None:
+            self._centroids = np.zeros((64, dim), dtype=dtype)
+            self._counts = np.zeros(64, dtype=np.int64)
+        elif self.n_identities == len(self._centroids):
+            self._centroids = np.concatenate([self._centroids, np.zeros_like(self._centroids)])
+            self._counts = np.concatenate([self._counts, np.zeros_like(self._counts)])
+
+    def _join(self, k, e):
+        self._counts[k] += 1
+        c = self._centroids[k] + (e - self._centroids[k]) / self._counts[k]
+        n = float(np.linalg.norm(c))
+        self._centroids[k] = c / (n if n > 1e-12 else 1e-12)
+
+    def _start(self, e):
+        self._reserve(e.shape[0], e.dtype)
+        k = self.n_identities
+        self._centroids[k] = e
+        self._counts[k] = 1
+        self.n_identities += 1
+        return k
+
+    def _assign_frame(self, faces):
+        """Faces that share a frame are different people: match them one-to-one
+        to existing identities, best similarity first."""
+        labels = np.full(len(faces), -1, dtype=np.int64)
+        K = self.n_identities
         if K:
-            sims = cent[:K] @ e
-            k = int(sims.argmax())
-            if sims[k] >= threshold:
-                labels[i] = k
-                counts[k] += 1
-                c = cent[k] + (e - cent[k]) / counts[k]
-                n = float(np.linalg.norm(c))
-                cent[k] = c / (n if n > 1e-12 else 1e-12)
+            sims = faces @ self._centroids[:K].T
+            fi, ki = np.nonzero(sims >= self.threshold)
+            taken = set()
+            for j in np.argsort(-sims[fi, ki], kind="stable"):
+                f, k = int(fi[j]), int(ki[j])
+                if labels[f] == -1 and k not in taken:
+                    labels[f] = k
+                    taken.add(k)
+        for f in range(len(faces)):
+            if labels[f] == -1:
+                labels[f] = self._start(faces[f])
+            else:
+                self._join(labels[f], faces[f])
+        return labels
+
+    def assign(self, normed, frames=None):
+        """Label ``[N, D]`` L2-normalized embeddings, in order.
+
+        Args:
+            normed: unit-norm embeddings.
+            frames: optional length-``N`` frame key per row. Consecutive rows
+                with the same key are faces in one frame and are never given
+                the same identity.
+
+        Returns:
+            ``[N]`` int64 identity indices (0-based, by first appearance).
+        """
+        N = len(normed)
+        labels = np.empty(N, dtype=np.int64)
+        if frames is None:
+            starts = np.arange(N + 1)
+        else:
+            frames = np.asarray(frames)
+            starts = np.concatenate([[0], np.nonzero(frames[1:] != frames[:-1])[0] + 1, [N]])
+        for a, b in zip(starts[:-1], starts[1:]):
+            if b - a > 1:
+                labels[a:b] = self._assign_frame(normed[a:b])
                 continue
-        if K == cap:
-            cap *= 2
-            new_cent = np.zeros((cap, D), dtype=normed.dtype)
-            new_cent[:K] = cent[:K]
-            new_counts = np.zeros(cap, dtype=np.int64)
-            new_counts[:K] = counts[:K]
-            cent, counts = new_cent, new_counts
-        cent[K] = e
-        counts[K] = 1
-        labels[i] = K
-        K += 1
-    return labels
+            e = normed[a]
+            K = self.n_identities
+            if K:
+                sims = self._centroids[:K] @ e
+                k = int(sims.argmax())
+                if sims[k] >= self.threshold:
+                    labels[a] = k
+                    self._join(k, e)
+                    continue
+            labels[a] = self._start(e)
+        return labels
+
+    def assign_embeddings(self, embeddings, frames=None):
+        """``assign`` for raw ``[N, D]`` embeddings: normalizes, and returns
+        ``NaN`` for non-finite rows (no-detection frames). Float labels."""
+        emb = np.asarray(embeddings, dtype=np.float64)
+        finite = np.isfinite(emb).all(axis=1)
+        out = np.full(len(emb), np.nan)
+        if finite.any():
+            keys = None if frames is None else np.asarray(frames)[finite]
+            out[finite] = self.assign(_normalize_rows(emb[finite]).astype(np.float32), keys)
+        return out
+
+
+def identity_names(labels):
+    """Float identity indices (``NaN`` = none) -> ``"Person_<k>"`` / ``NaN`` list."""
+    return [float("nan") if np.isnan(k) else f"Person_{int(k)}" for k in labels]
+
+
+def _cluster_gallery(normed, threshold, frames=None):
+    """Incremental 'leader' clustering — see ``IdentityGallery``."""
+    return IdentityGallery(threshold).assign(normed, frames)
 
 
 def _cluster_hdbscan(normed, threshold, min_cluster_size):
@@ -501,8 +592,8 @@ def _cluster_connected_components(normed, threshold, chunk_size):
     return labels
 
 
-def cluster_identities(face_embeddings, threshold=0.8, method="gallery",
-                       min_cluster_size=2, chunk_size: int = 4096):
+def cluster_identities(face_embeddings, threshold=None, method="gallery",
+                       min_cluster_size=2, chunk_size: int = 4096, frames=None):
     """Cluster face identities from their embeddings.
 
     Args:
@@ -510,13 +601,17 @@ def cluster_identities(face_embeddings, threshold=0.8, method="gallery",
             embeddings. Rows with non-finite values (e.g. no-detection frames)
             are labelled ``NaN`` and excluded from clustering.
         threshold: cosine-similarity cutoff for the same person (``gallery`` /
-            ``connected``; also mapped to an epsilon for ``hdbscan``).
+            ``connected``; also mapped to an epsilon for ``hdbscan``). ``None``
+            uses ArcFace's default (see ``default_identity_threshold``).
         method: ``"gallery"`` (default) — single-pass incremental clustering,
             O(K·D) memory, scales to huge inputs; ``"hdbscan"`` — density-based,
             emits ``"Unknown"`` for noise; ``"connected"`` — legacy exact
             single-linkage connected components (O(N²) memory, can OOM).
         min_cluster_size: minimum cluster size for ``hdbscan``.
         chunk_size: matmul block size for ``connected``.
+        frames: optional length-``N`` frame key per row (``gallery`` only).
+            Faces that share a frame are different people and are never given
+            the same identity.
 
     Returns:
         list of length ``N`` of ``"Person_<k>"`` (k by first appearance),
@@ -533,6 +628,8 @@ def cluster_identities(face_embeddings, threshold=0.8, method="gallery",
     else:
         emb = np.asarray(face_embeddings)
     emb = np.asarray(emb, dtype=np.float64)
+    if threshold is None:
+        threshold = default_identity_threshold()
     if emb.ndim != 2:
         raise ValueError(f"face_embeddings must be [N, D]; got shape {emb.shape}")
     N = emb.shape[0]
@@ -546,7 +643,8 @@ def cluster_identities(face_embeddings, threshold=0.8, method="gallery",
     normed = _normalize_rows(emb[finite]).astype(np.float32)
 
     if method == "gallery":
-        raw = _cluster_gallery(normed, threshold)
+        keys = None if frames is None else np.asarray(frames)[finite]
+        raw = _cluster_gallery(normed, threshold, keys)
     elif method == "hdbscan":
         raw = _cluster_hdbscan(normed, threshold, min_cluster_size)
     elif method == "connected":
