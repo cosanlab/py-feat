@@ -153,15 +153,24 @@ class _ParquetSink:
 
     def _table(self, df):
         pa = self._pa
+        is_f32 = np.array([dtype == np.float32 for dtype in df.dtypes])
+        # One contiguous copy of the float32 block, a row per column: building
+        # ~2,000 pandas Series to hand over one column each is far slower.
+        floats = iter(np.ascontiguousarray(df.iloc[:, np.flatnonzero(is_f32)].to_numpy().T))
         arrays, fields = [], []
-        for name in df.columns:
-            column = df[name]
-            if pd.api.types.is_numeric_dtype(column.dtype):
-                array = pa.array(column.to_numpy())
+        for position, name in enumerate(df.columns):
+            if is_f32[position]:
+                array = pa.array(next(floats))
             else:
-                # Text columns may hold NaN for "none" (e.g. Identity on a
-                # no-face row), and a batch can be all NaN: always a string.
-                array = pa.array(column.to_numpy(dtype=object), type=pa.string(), from_pandas=True)
+                column = df.iloc[:, position]
+                if pd.api.types.is_numeric_dtype(column.dtype):
+                    array = pa.array(column.to_numpy())
+                else:
+                    # Text columns may hold NaN for "none" (e.g. Identity on a
+                    # no-face row), and a batch can be all NaN: always a string.
+                    array = pa.array(
+                        column.to_numpy(dtype=object), type=pa.string(), from_pandas=True
+                    )
             arrays.append(array)
             fields.append(pa.field(str(name), array.type))
         if self._schema is None:
@@ -232,6 +241,7 @@ class FexStore:
         self._sink = open_sink(save, metadata) if save else None
         self._spill_bytes = spill_threshold_bytes() if spill_bytes is None else spill_bytes
         self._columns = None
+        self._index = None
         self._float_cols = None
         self._other_cols = None
         self._chunks = []
@@ -248,16 +258,23 @@ class FexStore:
 
     def append(self, df):
         if self._columns is None:
+            self._index = df.columns
             self._columns = list(df.columns)
-            is_f32 = [dtype == np.float32 for dtype in df.dtypes]
-            self._float_cols = [c for c, f in zip(self._columns, is_f32) if f]
-            self._other_cols = [c for c, f in zip(self._columns, is_f32) if not f]
-        elif list(df.columns) != self._columns:
+            is_f32 = np.array([dtype == np.float32 for dtype in df.dtypes])
+            # Positions, not names: looking up ~2,000 labels on every batch
+            # costs more than everything else here put together.
+            self._float_pos = np.flatnonzero(is_f32)
+            self._other_pos = np.flatnonzero(~is_f32)
+            self._float_cols = [self._columns[i] for i in self._float_pos]
+            self._other_cols = [self._columns[i] for i in self._other_pos]
+        elif df.columns is not self._index and not df.columns.equals(self._index):
             raise ValueError("Every batch of results must have the same columns.")
         if self._sink is not None:
             self._sink.write(df)
-        self._others.append(pd.DataFrame(df[self._other_cols]).reset_index(drop=True))
-        block = df[self._float_cols].to_numpy(dtype=np.float32)
+        self._others.append(
+            pd.DataFrame(df.iloc[:, self._other_pos]).reset_index(drop=True)
+        )
+        block = df.iloc[:, self._float_pos].to_numpy(dtype=np.float32)
         if self._spill is not None:
             self._spill.write(block)
             return
