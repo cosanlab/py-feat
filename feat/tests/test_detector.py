@@ -257,25 +257,21 @@ class Test_Detector:
         assert out.happiness.iloc[7:].isnull().all().all()
 
     def test_save_detect(self, single_face_mov, tmp_path):
-        """Test appending to file during detection"""
-
-        out = self.detector.detect(
-            single_face_mov, skip_frames=12, data_type="video", save=tmp_path / "test.csv"
-        )
-        assert (tmp_path / "test.csv").exists()
-        df = read_feat(tmp_path / "test.csv")
-        assert df.equals(out)
-        out_nosave = self.detector.detect(
-            single_face_mov, skip_frames=12, data_type="video"
-        )
-        # We're not enforcing dtypes so the output Fex from .detect()
-        # uses Float32, but read_feat() uses Float64
-        # So instead we check the numeric values are close, columns match,
-        #  and shapes, match
-        np.allclose(out._get_numeric_data(), out_nosave._get_numeric_data())
-        np.allclose(df._get_numeric_data(), out_nosave._get_numeric_data())
-        assert all(df.columns == out_nosave.columns) and all(df.columns == out.columns)
-        assert df.shape == out_nosave.shape == out.shape
+        """save= writes each batch to a file and returns the same Fex as without it."""
+        kwargs = dict(skip_frames=12, data_type="video", progress_bar=False)
+        plain = self.detector.detect(single_face_mov, **kwargs)
+        for name in ("test.csv", "test.parquet"):
+            out = self.detector.detect(single_face_mov, save=tmp_path / name, **kwargs)
+            assert out.equals(plain)
+            saved = read_feat(tmp_path / name)
+            assert list(saved.columns) == list(out.columns)
+            assert saved.shape == out.shape
+            assert np.allclose(
+                saved._get_numeric_data().to_numpy(dtype=float),
+                out._get_numeric_data().to_numpy(dtype=float),
+                rtol=1e-5, atol=1e-6, equal_nan=True,
+            )
+            assert saved["Identity"].tolist() == out["Identity"].tolist()
 
     def test_detect_tensor(self, single_face_img_data):
         tensor = torch.stack([single_face_img_data] * 3)

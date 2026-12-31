@@ -527,6 +527,12 @@ class IdentityGallery:
             out[finite] = self.assign(_normalize_rows(emb[finite]).astype(np.float32), keys)
         return out
 
+    def label(self, embeddings, frames=None):
+        """``assign_embeddings`` as ``"Person_<k>"`` names (``NaN`` for none)."""
+        return np.array(
+            identity_names(self.assign_embeddings(embeddings, frames)), dtype=object
+        )
+
 
 def identity_names(labels):
     """Float identity indices (``NaN`` = none) -> ``"Person_<k>"`` / ``NaN`` list."""

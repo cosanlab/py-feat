@@ -7,6 +7,7 @@ multi-face image, plus schema + value-range + batch-consistency checks.
 import os
 
 import numpy as np
+import pandas as pd
 import pytest
 import torch
 
@@ -294,3 +295,28 @@ def test_identities_assigned_per_batch_match_a_single_pass(detector, multi_face_
     image = detector.detect(multi_face_img, progress_bar=False)
     assert sorted(image["Identity"]) == [f"Person_{i}" for i in range(5)]
     assert list(image["Identity"]) == list(image.compute_identities()["Identity"])
+
+
+# Result storage: spill to a memory-mapped file, save=, Fex.write.
+
+
+def test_detect_spilled_and_saved_matches_in_memory(detector, tmp_path, monkeypatch):
+    from feat.utils.io import read_feat
+
+    kwargs = dict(data_type="video", skip_frames=40, batch_size=5, progress_bar=False)
+    in_memory = detector.detect(_ONE_PERSON_VIDEO, **kwargs)
+
+    monkeypatch.setenv("PYFEAT_SPILL_GB", "0")
+    monkeypatch.setenv("PYFEAT_TMPDIR", str(tmp_path))
+    out = tmp_path / "run.parquet"
+    spilled = detector.detect(_ONE_PERSON_VIDEO, save=out, **kwargs)
+    pd.testing.assert_frame_equal(pd.DataFrame(spilled), pd.DataFrame(in_memory))
+    assert spilled.aus.shape == in_memory.aus.shape
+
+    saved = read_feat(out)
+    pd.testing.assert_frame_equal(pd.DataFrame(saved), pd.DataFrame(in_memory))
+    assert saved.au_columns == in_memory.au_columns
+    assert saved.detector == "Detectorv2"
+
+    with pytest.raises(TypeError):
+        detector.detect(_ONE_PERSON_VIDEO, sav=out, **kwargs)

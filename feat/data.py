@@ -19,6 +19,7 @@ from feat.utils.stats import (
     calc_hist_auc,
     cluster_identities,
     default_identity_threshold,
+    IdentityGallery,
 )
 from sklearn.metrics.pairwise import pairwise_distances
 from sklearn.linear_model import LinearRegression
@@ -66,6 +67,16 @@ __all__ = [
     "_inverse_face_transform",
     "_inverse_landmark_transform",
 ]
+
+
+# Fex attributes stored in (and restored from) a Parquet file's metadata.
+_SAVED_METADATA = (
+    "au_columns", "emotion_columns", "facebox_columns", "landmark_columns",
+    "facepose_columns", "identity_columns", "gaze_columns", "blendshape_columns",
+    "time_columns", "design_columns", "sampling_freq", "detector", "face_model",
+    "landmark_model", "au_model", "emotion_model", "facepose_model",
+    "identity_model", "gaze_model",
+)
 
 
 class FexSeries(Series):
@@ -2075,7 +2086,9 @@ class Fex(DataFrame):
             inplace: write the ``Identity`` column in place instead of returning
                 a copy.
         """
-        target = self if inplace else self.copy()
+        # A shallow copy: only the Identity column differs, and a deep copy of
+        # a file-backed Fex would pull all of it into RAM.
+        target = self if inplace else self.copy(deep=False)
         if threshold is None:
             threshold = default_identity_threshold(getattr(self, "identity_model", None))
         # Faces in one frame are different people; the gallery method uses that.
@@ -2087,12 +2100,47 @@ class Fex(DataFrame):
                 .ngroup()
                 .to_numpy()
             )
-        target["Identity"] = cluster_identities(
-            target.identity_embeddings, threshold=threshold,
-            method=method, min_cluster_size=min_cluster_size, frames=frames,
-        )
+        if method == "gallery":
+            # Single pass, a block of rows at a time, so the embeddings of a
+            # long recording are never all in memory at once.
+            gallery, labels, block = IdentityGallery(threshold), [], 4096
+            for start in range(0, len(target), block):
+                rows = slice(start, start + block)
+                labels.extend(gallery.label(
+                    pd.DataFrame(target.iloc[rows])[self.identity_columns].to_numpy(),
+                    frames=None if frames is None else frames[rows],
+                ).tolist())
+            target["Identity"] = labels
+        else:
+            target["Identity"] = cluster_identities(
+                target.identity_embeddings, threshold=threshold,
+                method=method, min_cluster_size=min_cluster_size, frames=frames,
+            )
         if not inplace:
             return target
+
+    def write(self, path, **kwargs):
+        """Save to ``path`` in the format its extension names.
+
+        ``.parquet`` is the recommended format: compact, fast, and it keeps the
+        column groups (AUs, emotions, landmarks, ...) and model names, so
+        ``read_feat`` returns an equivalent Fex. ``.csv`` / ``.tsv`` are plain
+        text, and ``.h5`` uses ``DataFrame.to_hdf`` (needs PyTables). Parquet
+        and CSV are written a block of rows at a time, so a Fex too large for
+        memory can be saved.
+
+        Args:
+            path: output file; ``.parquet``, ``.csv``, ``.tsv`` or ``.h5``.
+            **kwargs: passed to ``DataFrame.to_csv`` / ``to_hdf``.
+        """
+        from feat.utils.storage import write_frame
+
+        write_frame(
+            self,
+            path,
+            metadata={name: getattr(self, name, None) for name in _SAVED_METADATA},
+            **kwargs,
+        )
 
     # TODO: turn this into a property using a @property and @sessions.settr decorators
     # Tried it but was running into maximum recursion depth errors. Maybe some
