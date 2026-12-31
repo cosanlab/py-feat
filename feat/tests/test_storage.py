@@ -1,6 +1,7 @@
 """FexStore (RAM / memory-mapped result collection), Fex.write and read_feat."""
 
 import inspect
+import warnings
 import os
 
 import numpy as np
@@ -160,6 +161,20 @@ def test_compute_identities_leaves_the_original_untouched():
     labelled = fex.compute_identities(threshold=0.5)
     assert labelled["Identity"].tolist() == [f"Person_{i // 4}" for i in range(12)]
     assert fex["Identity"].tolist() == ["unset"] * 12
+
+
+def test_compute_identities_on_a_csv_fex_does_not_warn(tmp_path):
+    """A Fex read from CSV has one block per column; adding Identity to it
+    must not raise pandas' fragmentation warning."""
+    rng = np.random.default_rng(0)
+    columns = {f"Identity_{i}": rng.standard_normal(6) for i in range(1, 151)}
+    pd.DataFrame({**columns, "frame": np.arange(6)}).to_csv(tmp_path / "f.csv", index=False)
+    fex = Fex(pd.read_csv(tmp_path / "f.csv"), identity_columns=list(columns))
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", pd.errors.PerformanceWarning)
+        labelled = fex.compute_identities(threshold=0.4)
+    assert labelled["Identity"].notna().all()
 
 
 def test_detect_rejects_unknown_arguments():
