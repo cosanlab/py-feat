@@ -33,6 +33,7 @@ from feat.landmark_detectors.pfld_compressed_test import PFLDInference
 from feat.pretrained import load_model_weights, AU_LANDMARK_MAP
 from feat.utils import (
     set_torch_device,
+    run_in_face_groups,
     openface_2d_landmark_columns,
     FEAT_EMOTION_COLUMNS,
     FEAT_FACEBOX_COLUMNS,
@@ -129,6 +130,7 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
         identity_model="arcface",
         gaze_model="l2cs",
         device="cpu",
+        face_batch_size=64,
     ):
         # v0.7 swaps the default face detector from img2pose to retinaface
         # (ResNet34, py-feat/retinaface_r34): 88.9% WIDERFACE Hard AP vs
@@ -159,6 +161,10 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
             gaze_model=None,
         )
         self.device = set_torch_device(device)
+        # Cap on faces per model call; see `run_in_face_groups`.
+        if face_batch_size < 1:
+            raise ValueError(f"face_batch_size must be >= 1, got {face_batch_size}")
+        self.face_batch_size = int(face_batch_size)
 
         # Cache one HOGLayer per Detectorv1 instance. Building it allocates
         # the Sobel buffers and the AvgPool2d module; doing it inside the
@@ -665,11 +671,19 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
                     [Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])]
                 )(extracted_faces)
                 faces_dev = extracted_faces.to(self.device)
-                landmarks = self.landmark_detector.forward(faces_dev)
+                landmarks = run_in_face_groups(
+                    self.landmark_detector.forward, faces_dev, self.face_batch_size
+                )
             elif self.info["landmark_model"].lower() == "mobilefacenet":
-                landmarks = self.landmark_detector.forward(faces_dev)[0]
+                landmarks = run_in_face_groups(
+                    lambda faces: self.landmark_detector.forward(faces)[0],
+                    faces_dev,
+                    self.face_batch_size,
+                )
             else:
-                landmarks = self.landmark_detector.forward(faces_dev)
+                landmarks = run_in_face_groups(
+                    self.landmark_detector.forward, faces_dev, self.face_batch_size
+                )
             new_landmarks = inverse_transform_landmarks_torch(landmarks, new_bboxes)
         else:
             new_landmarks = torch.full(
@@ -681,7 +695,11 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
                 resmasknet_faces = torch.cat(
                     [face["resmasknet_faces"] for face in faces_data], dim=0
                 )
-                emotions = self.emotion_detector.forward(resmasknet_faces.to(self.device))
+                emotions = run_in_face_groups(
+                    self.emotion_detector.forward,
+                    resmasknet_faces.to(self.device),
+                    self.face_batch_size,
+                )
                 emotions = torch.softmax(emotions, 1)
             elif self.info["emotion_model"] == "svm":
                 hog_features, emo_new_landmarks = extract_hog_features_batched(
@@ -695,7 +713,9 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
             emotions = torch.full((n_faces, 7), float("nan"))
 
         if self.identity_detector is not None:
-            identity_embeddings = self.identity_detector.forward(faces_dev)
+            identity_embeddings = run_in_face_groups(
+                self.identity_detector.forward, faces_dev, self.face_batch_size
+            )
         else:
             identity_embeddings = torch.full((n_faces, 512), float("nan"))
 
@@ -826,7 +846,9 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
         # head-centric (pitch, yaw) in radians; combined gaze_angle is
         # the spherical-distance from straight-ahead.
         if self.gaze_detector is not None and n_faces > 0:
-            pitch_rad, yaw_rad = self.gaze_detector(faces_dev)
+            pitch_rad, yaw_rad = run_in_face_groups(
+                self.gaze_detector, faces_dev, self.face_batch_size
+            )
             # Angle from straight-ahead: arccos(cos(pitch) * cos(yaw)).
             cos_angle = np.clip(
                 np.cos(pitch_rad) * np.cos(yaw_rad), -1.0, 1.0

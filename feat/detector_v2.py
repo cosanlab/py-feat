@@ -16,6 +16,8 @@ heads invert that squish exactly, so they must not switch.) Preprocessing to the
 """
 from __future__ import annotations
 
+import dataclasses
+
 import numpy as np
 import pandas as pd
 import torch
@@ -24,7 +26,7 @@ from tqdm import tqdm
 from torch.utils.data import DataLoader
 
 from feat.data import Fex, ImageDataset, TensorDataset, VideoDataset
-from feat.utils import set_torch_device
+from feat.utils import run_in_face_groups, set_torch_device
 from feat.utils.image_operations import (
     extract_face_square_pad_torch,
     convert_image_to_tensor,
@@ -87,10 +89,17 @@ class Detectorv2(nn.Module):
 
     def __init__(self, device="cpu", face_detection_threshold=0.5,
                  identity_model="arcface", multitask_weights=None, amp=None,
-                 compile=False):
+                 compile=False, face_batch_size=64):
         super().__init__()
         self.device = set_torch_device(device)
         self.face_size = CHIP_SIZE
+        # ``detect(batch_size=...)`` counts FRAMES; the faces those frames turn
+        # out to contain are unbounded (a crowd shot can carry hundreds), and
+        # the models cost ~15 MB of device memory per face. Running them over
+        # at most this many faces at a time caps that regardless of the scene.
+        if face_batch_size < 1:
+            raise ValueError(f"face_batch_size must be >= 1, got {face_batch_size}")
+        self.face_batch_size = int(face_batch_size)
         self.face_detection_threshold = face_detection_threshold
 
         self.face_detector = Retinaface(device=self.device)
@@ -342,6 +351,18 @@ class Detectorv2(nn.Module):
         self._prev_boxes = out[valid].copy() if valid.any() else None
         return torch.from_numpy(out).to(all_bboxes.device)
 
+    def _multitask_in_groups(self, faces):
+        """Multitask model over at most ``face_batch_size`` faces per call."""
+        outs = [self.multitask(group) for group in faces.split(self.face_batch_size)]
+        if len(outs) == 1:
+            return outs[0]
+        arrays = {
+            f.name: np.concatenate([getattr(o, f.name) for o in outs])
+            for f in dataclasses.fields(outs[0])
+            if isinstance(getattr(outs[0], f.name), np.ndarray)
+        }
+        return dataclasses.replace(outs[0], **arrays)
+
     # ------------------------------------------------------------------ #
     @torch.inference_mode()
     def forward(self, faces_data, batch_data):
@@ -360,7 +381,7 @@ class Detectorv2(nn.Module):
             batch_data, frame_idx, self.device
         )
 
-        out = self.multitask(faces)  # MultitaskOutput; faces already [0,1] 256 crops
+        out = self._multitask_in_groups(faces)  # faces already [0,1] 256 crops
 
         # ---- AUs, emotion (softmax), valence/arousal ----
         # Column names come from the loaded checkpoint (out.au_names /
@@ -374,7 +395,9 @@ class Detectorv2(nn.Module):
 
         # ---- Identity (ArcFace/FaceNet on the same crops) ----
         if self.identity_detector is not None and n_faces > 0:
-            emb = self.identity_detector.forward(faces)
+            emb = run_in_face_groups(
+                self.identity_detector.forward, faces, self.face_batch_size
+            )
             emb = emb.cpu().detach().numpy() if torch.is_tensor(emb) else np.asarray(emb)
         else:
             emb = np.full((n_faces, 512), np.nan)
@@ -507,7 +530,14 @@ class Detectorv2(nn.Module):
                num_workers=0, pin_memory=False, face_identity_threshold=0.8,
                face_detection_threshold=None, skip_frames=None, progress_bar=True,
                **kwargs):
-        """Detect faces + multitask features. Returns a native-v2 Fex."""
+        """Detect faces + multitask features. Returns a native-v2 Fex.
+
+        ``batch_size`` counts frames, not faces. The number of faces in a batch
+        is only known after detection; the per-face models run over at most
+        ``self.face_batch_size`` faces at a time, so device memory stays bounded
+        on crowded frames. Host memory for the returned Fex still grows with the
+        total number of faces (about 9 KB per face row).
+        """
         thr = (face_detection_threshold if face_detection_threshold is not None
                else self.face_detection_threshold)
 
