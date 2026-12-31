@@ -9,6 +9,7 @@ from torch.nn import functional as F
 from feat.utils import set_torch_device
 from feat.utils.io import get_resource_path
 from huggingface_hub import PyTorchModelHubMixin
+from safetensors.torch import load_file
 
 # from .utils.download import download_url_to_file
 
@@ -367,12 +368,10 @@ def load_facenet_identity_detector(device):
     detector = FaceNet(device=device)
     weights = hf_hub_download(
         repo_id="py-feat/facenet",
-        filename="facenet_20180402_114759_vggface2.pth",
+        filename="facenet_20180402_114759_vggface2.safetensors",
         cache_dir=get_resource_path(),
     )
-    detector.net.load_state_dict(
-        torch.load(weights, map_location=device, weights_only=True)
-    )
+    detector.net.load_state_dict(load_file(weights))
     detector.eval()
     detector.to(device)
     return detector

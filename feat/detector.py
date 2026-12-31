@@ -14,7 +14,6 @@ from tqdm import tqdm
 import numpy as np
 import pandas as pd
 from huggingface_hub import hf_hub_download, PyTorchModelHubMixin
-from collections import OrderedDict
 
 from feat.emo_detectors.ResMaskNet.resmasknet_test import (
     ResMasking,
@@ -240,39 +239,28 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
                 )
                 landmark_model_file = hf_hub_download(
                     repo_id="py-feat/mobilefacenet",
-                    filename="mobilefacenet_model_best.pth.tar",
+                    filename="mobilefacenet_model_best.safetensors",
                     cache_dir=get_resource_path(),
                 )
-                landmark_state_dict = torch.load(
-                    landmark_model_file, map_location=self.device, weights_only=True
-                )["state_dict"]  # Ensure Model weights are Float32 for MPS
+                landmark_state_dict = load_file(landmark_model_file)
             elif landmark_model == "mobilenet":
                 self.face_size = 224
                 self.landmark_detector = MobileNet_GDConv(N_OPENFACE_LANDMARKS_2D_FLAT)
                 landmark_model_file = hf_hub_download(
                     repo_id="py-feat/mobilenet",
-                    filename="mobilenet_224_model_best_gdconv_external.pth.tar",
+                    filename="mobilenet_224_model_best_gdconv_external.safetensors",
                     cache_dir=get_resource_path(),
                 )
-                mobilenet_state_dict = torch.load(
-                    landmark_model_file, map_location=self.device, weights_only=True
-                )["state_dict"]  # Ensure Model weights are Float32 for MPS
-                landmark_state_dict = OrderedDict()
-                for k, v in mobilenet_state_dict.items():
-                    if "module." in k:
-                        k = k.replace("module.", "")
-                    landmark_state_dict[k] = v
+                landmark_state_dict = load_file(landmark_model_file)
             elif landmark_model == "pfld":
                 self.face_size = 112
                 self.landmark_detector = PFLDInference()
                 landmark_model_file = hf_hub_download(
                     repo_id="py-feat/pfld",
-                    filename="pfld_model_best.pth.tar",
+                    filename="pfld_model_best.safetensors",
                     cache_dir=get_resource_path(),
                 )
-                landmark_state_dict = torch.load(
-                    landmark_model_file, map_location=self.device, weights_only=True
-                )["state_dict"]  # Ensure Model weights are Float32 for MPS
+                landmark_state_dict = load_file(landmark_model_file)
             else:
                 raise ValueError(f"{landmark_model} is not currently supported.")
             self.landmark_detector.load_state_dict(landmark_state_dict)
@@ -350,13 +338,10 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
                 )
                 emotion_model_file = hf_hub_download(
                     repo_id="py-feat/resmasknet",
-                    filename="ResMaskNet_Z_resmasking_dropout1_rot30.pth",
+                    filename="ResMaskNet_Z_resmasking_dropout1_rot30.safetensors",
                     cache_dir=get_resource_path(),
                 )
-                emotion_checkpoint = torch.load(
-                    emotion_model_file, map_location=self.device, weights_only=True
-                )["net"]
-                self.emotion_detector.load_state_dict(emotion_checkpoint)
+                self.emotion_detector.load_state_dict(load_file(emotion_model_file))
                 self.emotion_detector.eval()
                 self.emotion_detector.to(self.device)
                 # self.emotion_detector = torch.compile(self.emotion_detector)
@@ -401,14 +386,10 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
                 self.identity_detector.logits = nn.Linear(512, 8631)
                 identity_model_file = hf_hub_download(
                     repo_id="py-feat/facenet",
-                    filename="facenet_20180402_114759_vggface2.pth",
+                    filename="facenet_20180402_114759_vggface2.safetensors",
                     cache_dir=get_resource_path(),
                 )
-                self.identity_detector.load_state_dict(
-                    torch.load(
-                        identity_model_file, map_location=self.device, weights_only=True
-                    )
-                )
+                self.identity_detector.load_state_dict(load_file(identity_model_file))
                 self.identity_detector.eval()
                 self.identity_detector.to(self.device)
                 # self.identity_detector = torch.compile(self.identity_detector)
@@ -466,9 +447,7 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
             self.gaze_detector = load_l2cs_from_hf(device=self.device)
         else:
             raise ValueError(
-                f"gaze_model must be 'l2cs' or None for Detectorv1; got {gaze_model!r}. "
-                f"The geometric path requires MediaPipe iris landmarks and is "
-                f"only available on MPDetector."
+                f"gaze_model must be 'l2cs' or None for Detectorv1; got {gaze_model!r}."
             )
 
     def __repr__(self):

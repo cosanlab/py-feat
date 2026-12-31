@@ -60,7 +60,7 @@ it's a 1000× speedup on construction.
 ### `face_model` kwarg
 
 `'retinaface_r34'` was dropped in v0.7.0. Only `'retinaface'` is accepted.
-`Detectorv1` / `MPDetector` validate the `face_model` kwarg; `Detectorv2` takes
+`Detectorv1` validates the `face_model` kwarg; `Detectorv2` takes
 no `face_model` kwarg at all (it hardcodes `'retinaface'`). The HuggingFace repo
 is still named `py-feat/retinaface_r34` (we kept the backbone-tagged storage
 name) — the two are intentionally different.
@@ -165,12 +165,15 @@ crop region as `new_boxes`, so `_mesh_to_original_frame`'s `[0,1]→box` decode 
 isotropic (`w==h==side`). This removed the 2D mesh-overlay shift (eyes-high /
 mouth-low) and the pitch compression in one change.
 
-`extract_face_from_bbox_torch` is unchanged and **still used by `Detectorv1` and
-`MPDetector`** — their landmark heads invert that squish exactly, so do NOT
-switch them to square-pad. The square-pad crop is v2-only.
+`extract_face_from_bbox_torch` is unchanged and **still used by `Detectorv1`** — its landmark heads invert that squish exactly, so do NOT
+switch it to square-pad. The square-pad crop is v2-only.
 
 ## Repo-specific gotchas
 
+- **`MPDetector` was removed** (an intermediate step between v1 and v2; its
+  TorchScript face mesh cannot load on torch >= 2.16, which dropped
+  `torch.jit.load`). The `py-feat/mp_facemesh_v2` HF repo is now unused.
+  Historical note on its files follows.
 - **`mp_facemesh_v2` legacy file**: `face_landmarks_detector_Nx3x256x256_onnx.pth`
   on HuggingFace is an `onnx2torch`-converted FX GraphModule that requires
   `weights_only=False` (arbitrary code execution path). py-feat 0.7+ tries

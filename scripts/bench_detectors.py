@@ -1,4 +1,4 @@
-"""Apples-to-apples benchmark for Detectorv1 + MPDetector.
+"""Apples-to-apples benchmark for Detectorv1 and Detectorv2.
 
 Sweeps face_model x device x batch_size (and optionally num_workers) on
 a fixed real video and a fixed image set. Prints per-frame ms and
@@ -29,7 +29,7 @@ Usage:
     python scripts/bench_detectors.py --json
     python scripts/bench_detectors.py --json results/run.json
 
-What it covers (all three configurations process the same input with
+What it covers (all configurations process the same input with
 full-pipeline emotion + identity enabled, matching default user setup):
     1. Detectorv1(face_model='img2pose', au_model='xgb',
                 emotion_model='resmasknet', identity_model='arcface')
@@ -37,16 +37,10 @@ full-pipeline emotion + identity enabled, matching default user setup):
     2. Detectorv1(face_model='retinaface', au_model='xgb',
                 emotion_model='resmasknet', identity_model='arcface')
                                                               (fast face-detect path)
-    3. MPDetector(face_model='retinaface',
-                  landmark_model='mp_facemesh_v2',
-                  au_model='mp_blendshapes',
-                  emotion_model='resmasknet',
-                  identity_model='arcface')                    (mediapipe path)
+    3. Detectorv2(identity_model='arcface')                  (multitask path)
 
 The first two share xgb AU + resmasknet emotion + arcface identity, so
-varying face_model is the only differential. MPDetector swaps in its
-native mp_blendshapes AU stage and the mp_facemesh_v2 landmarks but
-otherwise matches.
+varying face_model is the only differential.
 
 Notes:
 - xgb AU was previously known to segfault on Python 3.13 + skops; the
@@ -151,23 +145,6 @@ def _build_d_retinaface(device):
     )
 
 
-def _build_mp_detector(device):
-    from feat.MPDetector import MPDetector
-    # MPDetector with the same emotion + identity stack so the three
-    # configs are head-to-head comparable. mp_blendshapes is the
-    # native AU stage; facepose stays None because MPDetector
-    # computes pose via mesh alignment (not an exchangeable model).
-    return MPDetector(
-        face_model="retinaface",
-        landmark_model="mp_facemesh_v2",
-        au_model="mp_blendshapes",
-        emotion_model="resmasknet",
-        identity_model="arcface",
-        facepose_model=None,
-        device=device,
-    )
-
-
 def _build_detectorv2(device):
     from feat.detector_v2 import Detectorv2
     # Single multitask model (RetinaFace -> ConvNeXt-V2 multitask head) +
@@ -179,7 +156,6 @@ def _build_detectorv2(device):
 CONFIGS = [
     ("img2pose", _build_d_img2pose),
     ("retinaface", _build_d_retinaface),
-    ("MPDetector retinaface", _build_mp_detector),
     ("Detectorv2 multitask", _build_detectorv2),
 ]
 

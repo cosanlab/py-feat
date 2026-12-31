@@ -45,6 +45,6 @@ jobs:
             Be concise and actionable; lead with anything important, keep nits
             few. This is advisory — do not approve or request-changes formally.
           claude_args: |
-            --max-turns 12
+            --max-turns 30
             --model claude-sonnet-4-6
             --allowedTools read,bash

@@ -166,9 +166,7 @@ def estimate_face_pose_from_mesh(observed_landmarks_3d, canonical=None, return_e
             must be in the **canonical face-model convention** (X right, Y
             UP, Z OUT of the face toward the camera). Raw MediaPipe Face
             Mesh outputs use image-pixel space (Y down, Z into screen) and
-            must be flipped before being passed in - see
-            ``feat.MPDetector.convert_landmarks_3d`` for the canonical
-            translation step.
+            must be flipped (negate Y and Z) before being passed in.
         canonical: Optional [468, 3] canonical face model. If None, loaded
             from py-feat resources.
         return_euler_angles: If True (default) return Euler angles
