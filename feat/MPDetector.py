@@ -433,13 +433,10 @@ class MPDetector(nn.Module, PyTorchModelHubMixin):
                 )
                 emotion_model_file = hf_hub_download(
                     repo_id="py-feat/resmasknet",
-                    filename="ResMaskNet_Z_resmasking_dropout1_rot30.pth",
+                    filename="ResMaskNet_Z_resmasking_dropout1_rot30.safetensors",
                     cache_dir=get_resource_path(),
                 )
-                emotion_checkpoint = torch.load(
-                    emotion_model_file, map_location=self.device, weights_only=True
-                )["net"]
-                self.emotion_detector.load_state_dict(emotion_checkpoint)
+                self.emotion_detector.load_state_dict(load_file(emotion_model_file))
                 self.emotion_detector.eval()
                 self.emotion_detector.to(self.device)
                 # self.emotion_detector = torch.compile(self.emotion_detector)
@@ -484,14 +481,10 @@ class MPDetector(nn.Module, PyTorchModelHubMixin):
                 self.identity_detector.logits = nn.Linear(512, 8631)
                 identity_model_file = hf_hub_download(
                     repo_id="py-feat/facenet",
-                    filename="facenet_20180402_114759_vggface2.pth",
+                    filename="facenet_20180402_114759_vggface2.safetensors",
                     cache_dir=get_resource_path(),
                 )
-                self.identity_detector.load_state_dict(
-                    torch.load(
-                        identity_model_file, map_location=self.device, weights_only=True
-                    )
-                )
+                self.identity_detector.load_state_dict(load_file(identity_model_file))
                 self.identity_detector.eval()
                 self.identity_detector.to(self.device)
                 # self.identity_detector = torch.compile(self.identity_detector)
