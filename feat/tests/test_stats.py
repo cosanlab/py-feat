@@ -274,6 +274,22 @@ def test_cluster_identities_hdbscan_basic():
     assert out[-1] == "Unknown"                        # the outlier is noise
 
 
+def test_cluster_identities_hdbscan_one_person_is_one_identity():
+    """Every face belonging to one person used to raise TypeError inside
+    scikit-learn's epsilon search."""
+    rng = np.random.default_rng(0)
+    emb = rng.standard_normal((1, 64)) + 0.3 * rng.standard_normal((40, 64))
+    out = cluster_identities(emb, method="hdbscan")
+    assert set(out) == {"Person_0"}
+
+
+def test_cluster_identities_hdbscan_unrelated_faces_are_unknown():
+    """Faces that match nobody are noise, not forced into shared identities."""
+    emb = np.random.default_rng(0).standard_normal((8, 512))
+    out = cluster_identities(emb, threshold=0.4, method="hdbscan")
+    assert set(out) == {"Unknown"}
+
+
 def test_cluster_identities_nan_rows_labelled_nan():
     """Rows with non-finite embeddings (no-detection frames) get a NaN label
     and don't participate in clustering."""
