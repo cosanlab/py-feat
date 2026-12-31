@@ -2110,12 +2110,17 @@ class Fex(DataFrame):
                     pd.DataFrame(target.iloc[rows])[self.identity_columns].to_numpy(),
                     frames=None if frames is None else frames[rows],
                 ).tolist())
-            target["Identity"] = labels
         else:
-            target["Identity"] = cluster_identities(
+            labels = cluster_identities(
                 target.identity_embeddings, threshold=threshold,
                 method=method, min_cluster_size=min_cluster_size, frames=frames,
             )
+        # A Fex read from CSV has one block per column, and pandas warns about
+        # fragmentation on any new column there. This is a single insert, and
+        # the copy it recommends would load a file-backed Fex into RAM.
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", pd.errors.PerformanceWarning)
+            target["Identity"] = labels
         if not inplace:
             return target
 
