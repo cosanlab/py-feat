@@ -7,6 +7,9 @@ from torchvision.io import read_image
 from feat.transforms import Rescale
 from feat.utils.image_operations import (
     HOGLayer,
+    ARCFACE_TEMPLATE_112,
+    align_faces_to_arcface_template,
+    arcface_points_from_mesh478,
     extract_face_from_bbox_torch,
     extract_face_square_pad_torch,
 )
@@ -547,3 +550,53 @@ def test_crop_with_no_faces_returns_empty(crop):
         frame_idx=torch.empty((0,), dtype=torch.long),
     )
     assert faces.shape == (0, 3, 16, 16)
+
+
+# ArcFace five-point alignment
+
+
+def test_arcface_alignment_is_identity_when_points_sit_on_the_template():
+    chip = torch.rand((2, 3, 112, 112), generator=torch.Generator().manual_seed(0))
+    points = (torch.tensor(ARCFACE_TEMPLATE_112) + 0.5).expand(2, -1, -1)
+    torch.testing.assert_close(
+        align_faces_to_arcface_template(chip, points), chip, atol=1e-4, rtol=0
+    )
+
+
+def test_arcface_alignment_undoes_rotation_scale_and_shift():
+    """Mark the five points in a rotated, scaled, shifted chip: after alignment
+    each mark sits on its template position."""
+    theta, scale, shift = 0.5, 1.8, torch.tensor([30.0, 45.0])
+    rot = scale * torch.tensor(
+        [[np.cos(theta), -np.sin(theta)], [np.sin(theta), np.cos(theta)]],
+        dtype=torch.float32,
+    )
+    template = torch.tensor(ARCFACE_TEMPLATE_112) + 0.5
+    points = template @ rot.T + shift
+    yy, xx = torch.meshgrid(
+        torch.arange(256.0) + 0.5, torch.arange(256.0) + 0.5, indexing="ij"
+    )
+    chip = torch.zeros((1, 5, 256, 256))
+    for i, (px, py) in enumerate(points):
+        chip[0, i] = torch.exp(-((xx - px) ** 2 + (yy - py) ** 2) / (2 * 4.0**2))
+
+    aligned = align_faces_to_arcface_template(chip, points[None])
+    assert aligned.shape == (1, 5, 112, 112)
+    for i, (tx, ty) in enumerate(template):
+        peak = aligned[0, i].argmax()
+        assert abs(float(peak % 112) + 0.5 - float(tx)) <= 1.0
+        assert abs(float(peak // 112) + 0.5 - float(ty)) <= 1.0
+
+
+def test_arcface_points_are_image_left_first_whatever_the_vertex_order():
+    mesh = torch.zeros((2, 478, 2))
+    for row, (eye_468, eye_473, m61, m291) in enumerate(
+        [(70.0, 30.0, 35.0, 66.0), (30.0, 70.0, 66.0, 35.0)]  # second is mirrored
+    ):
+        mesh[row, 468, 0], mesh[row, 473, 0] = eye_468, eye_473
+        mesh[row, 61, 0], mesh[row, 291, 0] = m61, m291
+        mesh[row, 1] = torch.tensor([50.0, 60.0])
+    points = arcface_points_from_mesh478(mesh)
+    assert points.shape == (2, 5, 2)
+    for row in range(2):
+        assert points[row, :, 0].tolist() == [30.0, 70.0, 50.0, 35.0, 66.0]

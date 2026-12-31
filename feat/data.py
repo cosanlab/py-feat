@@ -18,6 +18,7 @@ from feat.utils.stats import (
     wavelet,
     calc_hist_auc,
     cluster_identities,
+    default_identity_threshold,
 )
 from sklearn.metrics.pairwise import pairwise_distances
 from sklearn.linear_model import LinearRegression
@@ -2058,12 +2059,14 @@ class Fex(DataFrame):
             all_figs.append(f)
         return all_figs
 
-    def compute_identities(self, threshold=0.8, method="gallery",
+    def compute_identities(self, threshold=None, method="gallery",
                            min_cluster_size=2, inplace=False):
         """Compute Identities from face-identity embeddings.
 
         Args:
-            threshold: cosine-similarity cutoff for the same person.
+            threshold: cosine-similarity cutoff for the same person. ``None``
+                uses the default for this Fex's identity model (0.4 for
+                ArcFace).
             method: ``"gallery"`` (default; single-pass, memory-efficient,
                 scales to large videos), ``"hdbscan"`` (density-based, emits
                 ``"Unknown"`` for outliers), or ``"connected"`` (legacy exact
@@ -2073,9 +2076,20 @@ class Fex(DataFrame):
                 a copy.
         """
         target = self if inplace else self.copy()
+        if threshold is None:
+            threshold = default_identity_threshold(getattr(self, "identity_model", None))
+        # Faces in one frame are different people; the gallery method uses that.
+        frames = None
+        if {"input", "frame"}.issubset(target.columns):
+            frames = (
+                pd.DataFrame(target[["input", "frame"]])
+                .groupby(["input", "frame"], sort=False, dropna=False)
+                .ngroup()
+                .to_numpy()
+            )
         target["Identity"] = cluster_identities(
             target.identity_embeddings, threshold=threshold,
-            method=method, min_cluster_size=min_cluster_size,
+            method=method, min_cluster_size=min_cluster_size, frames=frames,
         )
         if not inplace:
             return target

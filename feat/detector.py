@@ -912,7 +912,7 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
         batch_size=1,
         num_workers=0,
         pin_memory=False,
-        face_identity_threshold=0.8,
+        face_identity_threshold=None,
         face_detection_threshold=0.5,
         skip_frames=None,
         progress_bar=True,
@@ -929,7 +929,7 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
             batch_size (int): how many batches of images you want to run at one shot.
             num_workers (int): how many subprocesses to use for data loading.
             pin_memory (bool): If ``True``, the data loader will copy Tensors into CUDA pinned memory before returning them.
-            face_identity_threshold (float): value between 0-1 to determine similarity of person using face identity embeddings; Default >= 0.8
+            face_identity_threshold (float): cosine similarity above which two faces count as the same person; Default None uses the identity model's default (0.4 for arcface)
             face_detection_threshold (float): value between 0-1 to determine if a face was detected; Default >= 0.5
             skip_frames (int or None): number of frames to skip to speed up inference (video only); Default None
             progress_bar (bool): Whether to show the tqdm progress bar. Default is True.

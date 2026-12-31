@@ -27,7 +27,14 @@ from torch.utils.data import DataLoader
 
 from feat.data import Fex, ImageDataset, TensorDataset, VideoDataset
 from feat.utils import run_in_face_groups, set_torch_device
+from feat.utils.stats import (
+    IdentityGallery,
+    default_identity_threshold,
+    identity_names,
+)
 from feat.utils.image_operations import (
+    align_faces_to_arcface_template,
+    arcface_points_from_mesh478,
     extract_face_square_pad_torch,
     convert_image_to_tensor,
     convert_bbox_output,
@@ -395,8 +402,18 @@ class Detectorv2(nn.Module):
 
         # ---- Identity (ArcFace/FaceNet on the same crops) ----
         if self.identity_detector is not None and n_faces > 0:
+            identity_faces = faces
+            if self.info["identity_model"] in ("arcface", "arcface_r50"):
+                # ArcFace expects its training-time five-point alignment, which
+                # the mesh already gives us in chip coordinates.
+                mesh_px = torch.as_tensor(
+                    out.mesh478[:, :, :2], device=self.device
+                ) * faces.shape[-1]
+                identity_faces = align_faces_to_arcface_template(
+                    faces, arcface_points_from_mesh478(mesh_px)
+                )
             emb = run_in_face_groups(
-                self.identity_detector.forward, faces, self.face_batch_size
+                self.identity_detector.forward, identity_faces, self.face_batch_size
             )
             emb = emb.cpu().detach().numpy() if torch.is_tensor(emb) else np.asarray(emb)
         else:
@@ -527,7 +544,7 @@ class Detectorv2(nn.Module):
 
     # ------------------------------------------------------------------ #
     def detect(self, inputs, data_type="image", output_size=None, batch_size=1,
-               num_workers=0, pin_memory=False, face_identity_threshold=0.8,
+               num_workers=0, pin_memory=False, face_identity_threshold=None,
                face_detection_threshold=None, skip_frames=None, progress_bar=True,
                **kwargs):
         """Detect faces + multitask features. Returns a native-v2 Fex.
@@ -537,7 +554,18 @@ class Detectorv2(nn.Module):
         ``self.face_batch_size`` faces at a time, so device memory stays bounded
         on crowded frames. Host memory for the returned Fex still grows with the
         total number of faces (about 9 KB per face row).
+
+        ``face_identity_threshold`` is the cosine similarity above which two
+        faces count as one person; ``None`` uses the default for the identity
+        model (0.4 for ArcFace). Identities are assigned batch by batch, and
+        faces in the same frame are never given the same identity.
         """
+        if face_identity_threshold is None:
+            face_identity_threshold = default_identity_threshold(
+                self.info["identity_model"]
+            )
+        gallery = IdentityGallery(face_identity_threshold)
+        identities = []
         thr = (face_detection_threshold if face_detection_threshold is not None
                else self.face_detection_threshold)
 
@@ -576,6 +604,10 @@ class Detectorv2(nn.Module):
                 file_names.append(np.repeat(batch_data["FileName"][i], n))
             batch_results["input"] = np.concatenate(file_names)
             batch_results["frame"] = np.concatenate(frame_ids)
+            identities.append(gallery.assign_embeddings(
+                batch_results[FEAT_IDENTITY_COLUMNS[1:]].to_numpy(),
+                frames=batch_results["frame"].to_numpy(),
+            ))
             batch_output.append(batch_results)
             frame_counter += batch_data["Image"].shape[0]
 
@@ -599,5 +631,5 @@ class Detectorv2(nn.Module):
         if data_type.lower() == "video":
             fex["approx_time"] = [dataset.calc_approx_frame_time(x)
                                   for x in fex["frame"].to_numpy()]
-        fex.compute_identities(threshold=face_identity_threshold, inplace=True)
+        fex["Identity"] = identity_names(np.concatenate(identities))
         return fex

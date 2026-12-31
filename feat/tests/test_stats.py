@@ -308,3 +308,80 @@ def test_cluster_identities_large_input_completes():
     elapsed = time.perf_counter() - t
     assert len(out) == 200
     assert elapsed < 1.0, f"cluster_identities took {elapsed:.2f}s on 200 embeddings"
+
+
+# ------------------------------ IdentityGallery ------------------------------
+
+
+def _people(n_people=6, per_person=20, noise=0.05, seed=0):
+    rng = np.random.default_rng(seed)
+    centres = rng.normal(size=(n_people, 64))
+    who = rng.permutation(np.repeat(np.arange(n_people), per_person))
+    emb = centres[who] + noise * rng.normal(size=(len(who), 64))
+    return (emb / np.linalg.norm(emb, axis=1, keepdims=True)).astype(np.float32), who
+
+
+def test_identity_gallery_batches_match_one_call():
+    """Labelling a video batch by batch gives the labels of one pass over it."""
+    from feat.utils.stats import IdentityGallery
+
+    emb, who = _people()
+    whole = IdentityGallery(0.5).assign(emb)
+    gallery = IdentityGallery(0.5)
+    in_batches = np.concatenate([gallery.assign(emb[i : i + 7]) for i in range(0, len(emb), 7)])
+    np.testing.assert_array_equal(in_batches, whole)
+    assert gallery.n_identities == 6
+    # one label per person
+    assert len({(w, lab) for w, lab in zip(who, whole)}) == 6
+
+
+def test_identity_gallery_same_frame_faces_get_different_identities():
+    """Two near-identical embeddings are one person across frames, but two
+    people when they appear in the same frame."""
+    from feat.utils.stats import IdentityGallery
+
+    a = np.array([[1.0, 0.0, 0.0]], dtype=np.float32)
+    b = np.array([[0.99, 0.14, 0.0]], dtype=np.float32)
+    b /= np.linalg.norm(b)
+    emb = np.concatenate([a, b])
+    assert IdentityGallery(0.5).assign(emb, frames=[0, 1]).tolist() == [0, 0]
+    assert IdentityGallery(0.5).assign(emb, frames=[0, 0]).tolist() == [0, 1]
+
+
+def test_identity_gallery_same_frame_matching_is_one_to_one_best_first():
+    """Two known people reappear together: each face takes its own identity,
+    even though both clear the threshold against the first one."""
+    from feat.utils.stats import IdentityGallery
+
+    def unit(v):
+        v = np.asarray(v, dtype=np.float32)
+        return v / np.linalg.norm(v)
+
+    p0, p1 = unit([1, 0, 0]), unit([0.6, 0.8, 0])
+    gallery = IdentityGallery(0.7)
+    assert gallery.assign(np.stack([p0, p1]), frames=[0, 1]).tolist() == [0, 1]
+    # First face: 0.90 to person 0, 0.89 to person 1. Second face: 0.995 to person 0.
+    again = np.stack([unit([0.9, 0.44, 0]), unit([0.99, 0.1, 0])])
+    assert IdentityGallery(0.7).assign(np.stack([p0, p1, *again])).tolist() == [0, 1, 0, 0]
+    assert gallery.assign(again, frames=[2, 2]).tolist() == [1, 0]
+
+
+def test_identity_gallery_assign_embeddings_skips_non_finite_rows():
+    from feat.utils.stats import IdentityGallery, identity_names
+
+    emb = np.array([[2.0, 0.0], [np.nan, np.nan], [4.0, 0.1], [0.0, 3.0]])
+    labels = IdentityGallery(0.5).assign_embeddings(emb, frames=[0, 1, 2, 3])
+    assert identity_names(labels)[0] == "Person_0"
+    assert np.isnan(labels[1])
+    assert labels[[0, 2, 3]].tolist() == [0.0, 0.0, 1.0]
+
+
+def test_cluster_identities_frames_and_default_threshold():
+    from feat.utils.stats import default_identity_threshold
+
+    emb = np.array([[1.0, 0.0], [0.98, 0.2], [1.0, 0.0]])
+    assert cluster_identities(emb) == ["Person_0"] * 3
+    assert cluster_identities(emb, frames=[0, 0, 1]) == ["Person_0", "Person_1", "Person_0"]
+    assert default_identity_threshold("arcface") == 0.4
+    assert default_identity_threshold("facenet") == 0.7
+    assert default_identity_threshold(None) == 0.4
