@@ -188,6 +188,33 @@ def test_feature_groups_keep_their_own_blocks(spill_bytes):
     assert held.nbytes <= 10 * 4
 
 
+def test_row_reads_do_not_keep_a_copy_of_the_table():
+    """`fex.loc[row, columns]` on a one-block Fex (after copy() or read_feat)
+    must not return a view of a copy of every row."""
+    names = [f"c{i}" for i in range(40)]
+    rng = np.random.default_rng(0)
+    frame = pd.DataFrame(rng.random((500, 40), dtype=np.float32), columns=names)
+    frame.insert(0, "input", "video.mp4")
+    fex = Fex(frame, sampling_freq=30.0)
+    scattered = names[3:9] + names[20:25] + [names[30], names[12]]
+
+    row = fex.loc[7, scattered]
+
+    expected = pd.DataFrame(fex).loc[7, scattered]
+    assert row.name == 7 and list(row.index) == scattered
+    assert row.dtype == expected.dtype
+    np.testing.assert_array_equal(row.to_numpy(), expected.to_numpy())
+    assert row.sampling_freq == 30.0
+    assert fex.iloc[7][scattered].name == 7
+    if int(pd.__version__.split(".")[0]) >= 3:
+        held = row.to_numpy()
+        held = held if held.base is None else held.base
+        assert held.nbytes <= len(scattered) * 4
+    assert list(fex.loc[7, ["input", "c1"]]) == list(pd.DataFrame(fex).loc[7, ["input", "c1"]])
+    with pytest.raises(KeyError):
+        fex.loc[10_000, scattered]
+
+
 def test_compute_identities_leaves_the_original_untouched():
     rng = np.random.default_rng(0)
     people = rng.normal(size=(3, 16))

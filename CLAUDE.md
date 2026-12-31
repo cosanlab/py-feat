@@ -194,6 +194,7 @@ switch it to square-pad. The square-pad crop is v2-only.
   still v0.6-era. Roadmap at
   `docs/superpowers/specs/2026-05-02-identity-detection-roadmap.md`
   (HDBSCAN, gallery-aware, tracker-based).
+- **`Fex.loc` is overridden (`_RowFirstLoc` in `feat/data.py`)**: on pandas 3, `loc[row, [cols]]` selects columns first, and a scattered subset of one block is a full-height copy pinned by the returned row. `copy()` and `read_feat()` always give one block, so the block layout below is not enough on its own. Don't remove the override.
 - **Keep one float32 block per feature group in `FexStore.finish()`**: a single wide block made `fex.loc[row, cols]` copy those columns for every row and pin the copy (2.1.6 regression: 222 GB on a film). The groups come from the Fex metadata column lists.
 - **`detect()` results are streamed (`feat/utils/storage.py`)**: every batch
   must be complete when it reaches `FexStore.append` (frame/input, approx_time,
