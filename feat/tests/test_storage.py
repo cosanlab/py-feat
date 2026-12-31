@@ -215,6 +215,50 @@ def test_row_reads_do_not_keep_a_copy_of_the_table():
         fex.loc[10_000, scattered]
 
 
+@pytest.mark.parametrize(
+    "columns",
+    [
+        ["c3", "c3", "c1"],
+        ["input", "c2"],
+        np.array(["c5", "c0"]),
+        pd.Index(["c4", "c4"]),
+        [True, False, True, False, False, False, False],
+        iter(["c2", "c0"]),
+    ],
+    ids=["repeated", "mixed", "array", "index", "mask", "iterator"],
+)
+def test_row_reads_match_pandas(columns):
+    frame = pd.DataFrame(
+        np.arange(30, dtype=np.float32).reshape(5, 6), columns=[f"c{i}" for i in range(6)]
+    )
+    frame.insert(0, "input", "video.mp4")
+    keys = list(columns) if not isinstance(columns, (list, np.ndarray, pd.Index)) else columns
+    expected = frame.loc[2, keys]
+
+    got = Fex(frame).loc[2, iter(keys) if keys is not columns else columns]
+
+    assert list(got.index) == list(expected.index)
+    assert list(got) == list(expected)
+    assert got.dtype == expected.dtype and got.name == expected.name
+
+
+def test_row_reads_with_duplicate_column_labels_match_pandas():
+    frame = pd.DataFrame(np.arange(20, dtype=np.float32).reshape(5, 4), columns=list("abac"))
+    expected = frame.loc[2, ["a", "a"]]
+    got = Fex(frame).loc[2, ["a", "a"]]
+    assert list(got.index) == list(expected.index) and list(got) == list(expected)
+
+
+def test_a_row_label_matching_several_rows_returns_them_all():
+    frame = pd.DataFrame(
+        np.arange(10, dtype=np.float32).reshape(5, 2),
+        columns=["a", "b"],
+        index=pd.date_range("2020-01-01", periods=5),
+    )
+    got = Fex(frame).loc["2020-01", ["b", "a"]]
+    pd.testing.assert_frame_equal(pd.DataFrame(got), frame.loc["2020-01", ["b", "a"]])
+
+
 def test_compute_identities_leaves_the_original_untouched():
     rng = np.random.default_rng(0)
     people = rng.normal(size=(3, 16))

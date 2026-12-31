@@ -414,19 +414,21 @@ class _RowFirstLoc(_LocIndexer):
             and isinstance(key, tuple)
             and len(key) == 2
             and pd.api.types.is_scalar(key[0])
-            and pd.api.types.is_list_like(key[1])
+            and isinstance(key[1], (list, np.ndarray, pd.Index))
             and not isinstance(index, pd.MultiIndex)
             and index.is_unique
         ):
-            position = [index.get_loc(key[0])]
-            # Narrowing to the named columns too skips the string columns,
-            # which are the slow part of taking one row.
-            columns = slice(None)
-            if not pd.api.types.is_bool_dtype(np.asarray(key[1])):
-                found = self.obj.columns.get_indexer_for(key[1])
-                if (found >= 0).all():
-                    columns = found
-            return _LocIndexer("loc", self.obj.iloc[position, columns])[key]
+            # A partial date string or an interval lookup matches several rows.
+            position = index.get_loc(key[0])
+            if isinstance(position, (int, np.integer)):
+                # Narrowing to the named columns too skips the string
+                # columns, which are the slow part of taking one row.
+                columns = slice(None)
+                if pd.api.types.infer_dtype(key[1], skipna=False) == "string":
+                    found = self.obj.columns.get_indexer_for(key[1])
+                    if (found >= 0).all():
+                        columns = np.unique(found)
+                return _LocIndexer("loc", self.obj.iloc[[position], columns])[key]
         return super().__getitem__(key)
 
 
