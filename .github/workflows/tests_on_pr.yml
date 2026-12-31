@@ -59,7 +59,14 @@ jobs:
           elif [ "$RUNNER_OS" = "macOS" ]; then
             brew install ffmpeg libomp
           elif [ "$RUNNER_OS" = "Windows" ]; then
-            choco install ffmpeg -y
+            # torchcodec loads FFmpeg's DLLs from the folder of the ffmpeg.exe it
+            # finds on PATH. The plain `ffmpeg` package is a static build with no
+            # DLLs, and Chocolatey's shim folder holds none either, so install the
+            # shared build and put its real bin folder first on PATH.
+            choco install ffmpeg-shared -y
+            dll="$(find /c/ProgramData/chocolatey/lib/ffmpeg-shared -name 'avcodec-*.dll' | head -n1)"
+            [ -n "$dll" ] || { echo "no shared FFmpeg DLLs found"; exit 1; }
+            cygpath -w "$(dirname "$dll")" >> "$GITHUB_PATH"
           fi
 
       - name: Install Dependencies
