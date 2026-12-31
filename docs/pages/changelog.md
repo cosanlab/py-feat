@@ -3,8 +3,9 @@
 Full notes for each release are on the
 [GitHub releases page](https://github.com/cosanlab/py-feat/releases).
 
-# Unreleased
+# 2.1.7
 
+- **Fixed a memory blow-up when reading 2.1.6 results one row at a time.** 2.1.6 stored every numeric column in one internal block. pandas answers `fex.loc[row, columns]` by taking the columns first, and a scattered subset of one wide block is a copy of every row that the returned row keeps alive, so a loop of per-row reads used memory quadratic in the number of rows (about 20 MB per row read on a 30,000-row result). Each feature group (landmarks, AUs, emotions, identity, mesh, blendshapes) is its own block again, as in 2.1.5. Values are unchanged. Applies to pandas 3; pandas 2 has always merged these blocks.
 - **`compute_identities(method="hdbscan")` no longer fails on a recording of one person.** scikit-learn's HDBSCAN refuses to return a single cluster by default and raised `TypeError` when every face merged into one. Unrelated faces are now labelled `"Unknown"` instead of being forced into shared identities.
 - `compute_identities` no longer raises pandas' "highly fragmented" warning on a Fex loaded from CSV. *(PR #390)*
 - Windows is now a required CI platform, and the install page documents the FFmpeg requirement for video.

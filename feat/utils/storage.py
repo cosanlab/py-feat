@@ -224,6 +224,25 @@ def open_sink(path, metadata=None):
     )
 
 
+# pandas 2 merges same-typed blocks into one on concat, copying them (and so
+# loading a memory-mapped result into RAM); pandas 3 leaves them as views.
+_KEEPS_BLOCKS = int(pd.__version__.split(".")[0]) >= 3
+
+
+def _feature_runs(columns, groups):
+    """(start, stop) runs of consecutive ``columns`` in the same feature group."""
+    def group_of(column):
+        return next((i for i, group in enumerate(groups) if column in group), -1)
+
+    runs, start = [], 0
+    labels = [group_of(column) for column in columns]
+    for position in range(1, len(columns) + 1):
+        if position == len(columns) or labels[position] != labels[start]:
+            runs.append((start, position))
+            start = position
+    return runs
+
+
 class FexStore:
     """Collects per-batch result DataFrames into one DataFrame.
 
@@ -239,6 +258,11 @@ class FexStore:
 
     def __init__(self, save=None, metadata=None, spill_bytes=None):
         self._sink = open_sink(save, metadata) if save else None
+        self._groups = [
+            set(columns)
+            for columns in (metadata or {}).values()
+            if isinstance(columns, (list, tuple))
+        ]
         self._spill_bytes = spill_threshold_bytes() if spill_bytes is None else spill_bytes
         self._columns = None
         self._index = None
@@ -299,7 +323,23 @@ class FexStore:
         else:
             matrix = np.concatenate(self._chunks)
             self._chunks = []
-        out = pd.DataFrame(matrix, columns=self._float_cols, copy=False)
+        # One block per feature group, each a view of `matrix`. pandas answers
+        # `fex.loc[row, columns]` by taking the columns first: a run of columns
+        # inside a block is a view, but a scattered subset of one wide block is
+        # a copy of every row, kept alive by the row it returns. A single
+        # 2,000-column block made per-row reads of AUs or landmarks use memory
+        # quadratic in the number of rows.
+        runs = _feature_runs(self._float_cols, self._groups) if _KEEPS_BLOCKS else []
+        if len(runs) > 1:
+            out = pd.concat(
+                [
+                    pd.DataFrame(matrix[:, a:b], columns=self._float_cols[a:b], copy=False)
+                    for a, b in runs
+                ],
+                axis=1,
+            )
+        else:
+            out = pd.DataFrame(matrix, columns=self._float_cols, copy=False)
         if self._other_cols:
             others = pd.concat(self._others, ignore_index=True).infer_objects()
             # insert() adds a column without copying the float32 block.

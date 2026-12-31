@@ -151,6 +151,43 @@ def test_read_feat_spills_a_large_parquet_file(spill_dir, tmp_path, monkeypatch)
     pd.testing.assert_frame_equal(pd.DataFrame(back), pd.DataFrame(fex))
 
 
+@pytest.mark.skipif(
+    int(pd.__version__.split(".")[0]) < 3,
+    reason="pandas 2 merges same-typed blocks on concat",
+)
+@pytest.mark.parametrize("spill_bytes", [None, 1], ids=["ram", "spilled"])
+def test_feature_groups_keep_their_own_blocks(spill_bytes):
+    """Reading one row of several feature groups must not copy those columns
+    for every row and keep the copy: that made per-row reads use memory
+    quadratic in the number of rows (py-feat 2.1.6)."""
+    landmarks = [f"x_{i}" for i in range(6)]
+    aus = [f"AU{i:02d}" for i in range(4)]
+    rest = [f"mesh_x_{i}" for i in range(5)]
+    rng = np.random.default_rng(0)
+    batch = pd.DataFrame(
+        rng.random((50, 15), dtype=np.float32), columns=landmarks + aus + rest
+    )
+    batch.insert(0, "frame", np.arange(50))
+    metadata = {"landmark_columns": landmarks, "au_columns": aus}
+    with FexStore(metadata=metadata, spill_bytes=spill_bytes) as store:
+        for _ in range(4):
+            store.append(batch)
+        out = store.finish()
+
+    pd.testing.assert_frame_equal(out, pd.concat([batch] * 4, ignore_index=True))
+    floats = [b for b in out._mgr.blocks if b.dtype == np.float32]
+    assert sorted(b.shape[0] for b in floats) == [4, 5, 6]
+    buffer = floats[0].values
+    while isinstance(buffer.base, np.ndarray):
+        buffer = buffer.base
+    assert all(np.shares_memory(b.values, buffer) for b in floats)
+
+    row = out.loc[3, landmarks + aus]
+    held = row.to_numpy()
+    held = held if held.base is None else held.base
+    assert held.nbytes <= 10 * 4
+
+
 def test_compute_identities_leaves_the_original_untouched():
     rng = np.random.default_rng(0)
     people = rng.normal(size=(3, 16))
