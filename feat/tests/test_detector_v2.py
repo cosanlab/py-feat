@@ -319,4 +319,4 @@ def test_detect_spilled_and_saved_matches_in_memory(detector, tmp_path, monkeypa
     assert saved.detector == "Detectorv2"
 
     with pytest.raises(TypeError):
-        detector.detect(_ONE_PERSON_VIDEO, sav=out, **kwargs)
+        detector.detect(_ONE_PERSON_VIDEO, save_path=out, **kwargs)
