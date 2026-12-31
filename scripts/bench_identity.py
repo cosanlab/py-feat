@@ -84,11 +84,11 @@ def verification(emb, same):
         train, test = folds != fold, folds == fold
         best = grid[np.argmax([((sim[train] >= g) == same[train]).mean() for g in grid])]
         accuracy.append(((sim[test] >= best) == same[test]).mean())
-    fpr, tpr, _ = roc_curve(same, sim)
+    far, tar, _ = roc_curve(same, sim)
     return {
         "accuracy": float(np.mean(accuracy)),
-        "tar_at_far_1e-2": float(np.interp(0.01, fpr, tpr)),
-        "tar_at_far_1e-3": float(np.interp(0.001, fpr, tpr)),
+        "tar_at_far_1e-2": float(np.interp(0.01, far, tar)),
+        "tar_at_far_1e-3": float(np.interp(0.001, far, tar)),
         "same_p5": float(np.percentile(sim[same], 5)),
         "different_p99": float(np.percentile(sim[~same], 99)),
     }
