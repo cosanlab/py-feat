@@ -24,7 +24,7 @@
       
       
       <link rel="icon" href="../../../../images/logo/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -32,10 +32,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -60,7 +60,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/logo_sidebar.css?v=0.1.26">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1609,6 +1609,8 @@
       
         
       
+        
+      
     
     
     
@@ -2082,6 +2084,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2356,59 +2386,59 @@ when loading.</p>
 
               <details class="mkdocstrings-source">
                 <summary>Source code in <code>feat/utils/face_pose_mlp.py</code></summary>
-                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-28">28</a></span>
-<span class="normal"><a href="#__codelineno-0-29">29</a></span>
-<span class="normal"><a href="#__codelineno-0-30">30</a></span>
-<span class="normal"><a href="#__codelineno-0-31">31</a></span>
-<span class="normal"><a href="#__codelineno-0-32">32</a></span>
-<span class="normal"><a href="#__codelineno-0-33">33</a></span>
-<span class="normal"><a href="#__codelineno-0-34">34</a></span>
-<span class="normal"><a href="#__codelineno-0-35">35</a></span>
-<span class="normal"><a href="#__codelineno-0-36">36</a></span>
-<span class="normal"><a href="#__codelineno-0-37">37</a></span>
-<span class="normal"><a href="#__codelineno-0-38">38</a></span>
-<span class="normal"><a href="#__codelineno-0-39">39</a></span>
-<span class="normal"><a href="#__codelineno-0-40">40</a></span>
-<span class="normal"><a href="#__codelineno-0-41">41</a></span>
-<span class="normal"><a href="#__codelineno-0-42">42</a></span>
-<span class="normal"><a href="#__codelineno-0-43">43</a></span>
-<span class="normal"><a href="#__codelineno-0-44">44</a></span>
-<span class="normal"><a href="#__codelineno-0-45">45</a></span>
-<span class="normal"><a href="#__codelineno-0-46">46</a></span>
-<span class="normal"><a href="#__codelineno-0-47">47</a></span>
-<span class="normal"><a href="#__codelineno-0-48">48</a></span>
-<span class="normal"><a href="#__codelineno-0-49">49</a></span>
-<span class="normal"><a href="#__codelineno-0-50">50</a></span>
-<span class="normal"><a href="#__codelineno-0-51">51</a></span>
-<span class="normal"><a href="#__codelineno-0-52">52</a></span>
-<span class="normal"><a href="#__codelineno-0-53">53</a></span>
-<span class="normal"><a href="#__codelineno-0-54">54</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28"></a><span class="k">class</span><span class="w"> </span><span class="nc">PoseMLP</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29"></a><span class="w">    </span><span class="sd">"""Mirror of the architecture in ``scripts/train_pose_mlp.py``.</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30"></a>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31"></a><span class="sd">    v2 architecture: Linear → LayerNorm → GELU → Dropout per hidden</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32"></a><span class="sd">    block, with wider hidden layers (default 512/256/128). v1 used a</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33"></a><span class="sd">    bare Linear→ReLU→Dropout stack (256/128/64); we keep backward</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34"></a><span class="sd">    compatibility by inferring the architecture from the checkpoint</span>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35"></a><span class="sd">    when loading.</span>
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36"></a><span class="sd">    """</span>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37"></a>
-</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hidden</span><span class="o">=</span><span class="p">(</span><span class="mi">512</span><span class="p">,</span> <span class="mi">256</span><span class="p">,</span> <span class="mi">128</span><span class="p">),</span> <span class="n">dropout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.15</span><span class="p">,</span>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39"></a>                 <span class="n">use_layernorm</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">):</span>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a>        <span class="n">in_dim</span> <span class="o">=</span> <span class="mi">136</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42"></a>        <span class="n">layers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43"></a>        <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">hidden</span><span class="p">:</span>
-</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44"></a>            <span class="n">layers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">in_dim</span><span class="p">,</span> <span class="n">h</span><span class="p">))</span>
-</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45"></a>            <span class="k">if</span> <span class="n">use_layernorm</span><span class="p">:</span>
-</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46"></a>                <span class="n">layers</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">nn</span><span class="o">.</span><span class="n">LayerNorm</span><span class="p">(</span><span class="n">h</span><span class="p">),</span> <span class="n">nn</span><span class="o">.</span><span class="n">GELU</span><span class="p">(),</span> <span class="n">nn</span><span class="o">.</span><span class="n">Dropout</span><span class="p">(</span><span class="n">dropout</span><span class="p">)])</span>
-</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47"></a>            <span class="k">else</span><span class="p">:</span>
-</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48"></a>                <span class="n">layers</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">nn</span><span class="o">.</span><span class="n">ReLU</span><span class="p">(),</span> <span class="n">nn</span><span class="o">.</span><span class="n">Dropout</span><span class="p">(</span><span class="n">dropout</span><span class="p">)])</span>
-</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49"></a>            <span class="n">in_dim</span> <span class="o">=</span> <span class="n">h</span>
-</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50"></a>        <span class="n">layers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">in_dim</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
-</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">net</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Sequential</span><span class="p">(</span><span class="o">*</span><span class="n">layers</span><span class="p">)</span>
-</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52"></a>
-</span><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>  <span class="c1"># noqa: D401</span>
-</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">net</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-28">28</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-29">29</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-30">30</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-31">31</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-32">32</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-33">33</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-34">34</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-35">35</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-36">36</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-37">37</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-38">38</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-39">39</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-40">40</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-41">41</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-42">42</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-43">43</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-44">44</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-45">45</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-46">46</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-47">47</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-48">48</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-49">49</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-50">50</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-51">51</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-52">52</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-53">53</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-54">54</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-28"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-28" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-28"></a><span class="k">class</span><span class="w"> </span><span class="nc">PoseMLP</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-29"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-29" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-29"></a><span class="w">    </span><span class="sd">"""Mirror of the architecture in ``scripts/train_pose_mlp.py``.</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-30"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-30" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-30"></a>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-31"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-31" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-31"></a><span class="sd">    v2 architecture: Linear → LayerNorm → GELU → Dropout per hidden</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-32"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-32" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-32"></a><span class="sd">    block, with wider hidden layers (default 512/256/128). v1 used a</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-33"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-33" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-33"></a><span class="sd">    bare Linear→ReLU→Dropout stack (256/128/64); we keep backward</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-34"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-34" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-34"></a><span class="sd">    compatibility by inferring the architecture from the checkpoint</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-35"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-35" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-35"></a><span class="sd">    when loading.</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-36"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-36" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-36"></a><span class="sd">    """</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-37"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-37" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-37"></a>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-38"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-38" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-38"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hidden</span><span class="o">=</span><span class="p">(</span><span class="mi">512</span><span class="p">,</span> <span class="mi">256</span><span class="p">,</span> <span class="mi">128</span><span class="p">),</span> <span class="n">dropout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.15</span><span class="p">,</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-39"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-39" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-39"></a>                 <span class="n">use_layernorm</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">):</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-40"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-40" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-40"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-41"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-41" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-41"></a>        <span class="n">in_dim</span> <span class="o">=</span> <span class="mi">136</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-42"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-42" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-42"></a>        <span class="n">layers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-43"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-43" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-43"></a>        <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">hidden</span><span class="p">:</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-44"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-44" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-44"></a>            <span class="n">layers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">in_dim</span><span class="p">,</span> <span class="n">h</span><span class="p">))</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-45"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-45" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-45"></a>            <span class="k">if</span> <span class="n">use_layernorm</span><span class="p">:</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-46"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-46" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-46"></a>                <span class="n">layers</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">nn</span><span class="o">.</span><span class="n">LayerNorm</span><span class="p">(</span><span class="n">h</span><span class="p">),</span> <span class="n">nn</span><span class="o">.</span><span class="n">GELU</span><span class="p">(),</span> <span class="n">nn</span><span class="o">.</span><span class="n">Dropout</span><span class="p">(</span><span class="n">dropout</span><span class="p">)])</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-47"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-47" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-47"></a>            <span class="k">else</span><span class="p">:</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-48"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-48" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-48"></a>                <span class="n">layers</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">nn</span><span class="o">.</span><span class="n">ReLU</span><span class="p">(),</span> <span class="n">nn</span><span class="o">.</span><span class="n">Dropout</span><span class="p">(</span><span class="n">dropout</span><span class="p">)])</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-49"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-49" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-49"></a>            <span class="n">in_dim</span> <span class="o">=</span> <span class="n">h</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-50"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-50" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-50"></a>        <span class="n">layers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">in_dim</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-51"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-51" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-51"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">net</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Sequential</span><span class="p">(</span><span class="o">*</span><span class="n">layers</span><span class="p">)</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-52"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-52" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-52"></a>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-53"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-53" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-53"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>  <span class="c1"># noqa: D401</span>
+</span><span id="feat.utils.face_pose_mlp.PoseMLP--source--__span-0-54"><a id="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-54" name="feat.utils.face_pose_mlp.PoseMLP--source--__codelineno-0-54"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">net</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
               </details>
 
@@ -2543,111 +2573,111 @@ conventions (img2pose loose vs retinaface tight).</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>feat/utils/face_pose_mlp.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-140">140</a></span>
-<span class="normal"><a href="#__codelineno-0-141">141</a></span>
-<span class="normal"><a href="#__codelineno-0-142">142</a></span>
-<span class="normal"><a href="#__codelineno-0-143">143</a></span>
-<span class="normal"><a href="#__codelineno-0-144">144</a></span>
-<span class="normal"><a href="#__codelineno-0-145">145</a></span>
-<span class="normal"><a href="#__codelineno-0-146">146</a></span>
-<span class="normal"><a href="#__codelineno-0-147">147</a></span>
-<span class="normal"><a href="#__codelineno-0-148">148</a></span>
-<span class="normal"><a href="#__codelineno-0-149">149</a></span>
-<span class="normal"><a href="#__codelineno-0-150">150</a></span>
-<span class="normal"><a href="#__codelineno-0-151">151</a></span>
-<span class="normal"><a href="#__codelineno-0-152">152</a></span>
-<span class="normal"><a href="#__codelineno-0-153">153</a></span>
-<span class="normal"><a href="#__codelineno-0-154">154</a></span>
-<span class="normal"><a href="#__codelineno-0-155">155</a></span>
-<span class="normal"><a href="#__codelineno-0-156">156</a></span>
-<span class="normal"><a href="#__codelineno-0-157">157</a></span>
-<span class="normal"><a href="#__codelineno-0-158">158</a></span>
-<span class="normal"><a href="#__codelineno-0-159">159</a></span>
-<span class="normal"><a href="#__codelineno-0-160">160</a></span>
-<span class="normal"><a href="#__codelineno-0-161">161</a></span>
-<span class="normal"><a href="#__codelineno-0-162">162</a></span>
-<span class="normal"><a href="#__codelineno-0-163">163</a></span>
-<span class="normal"><a href="#__codelineno-0-164">164</a></span>
-<span class="normal"><a href="#__codelineno-0-165">165</a></span>
-<span class="normal"><a href="#__codelineno-0-166">166</a></span>
-<span class="normal"><a href="#__codelineno-0-167">167</a></span>
-<span class="normal"><a href="#__codelineno-0-168">168</a></span>
-<span class="normal"><a href="#__codelineno-0-169">169</a></span>
-<span class="normal"><a href="#__codelineno-0-170">170</a></span>
-<span class="normal"><a href="#__codelineno-0-171">171</a></span>
-<span class="normal"><a href="#__codelineno-0-172">172</a></span>
-<span class="normal"><a href="#__codelineno-0-173">173</a></span>
-<span class="normal"><a href="#__codelineno-0-174">174</a></span>
-<span class="normal"><a href="#__codelineno-0-175">175</a></span>
-<span class="normal"><a href="#__codelineno-0-176">176</a></span>
-<span class="normal"><a href="#__codelineno-0-177">177</a></span>
-<span class="normal"><a href="#__codelineno-0-178">178</a></span>
-<span class="normal"><a href="#__codelineno-0-179">179</a></span>
-<span class="normal"><a href="#__codelineno-0-180">180</a></span>
-<span class="normal"><a href="#__codelineno-0-181">181</a></span>
-<span class="normal"><a href="#__codelineno-0-182">182</a></span>
-<span class="normal"><a href="#__codelineno-0-183">183</a></span>
-<span class="normal"><a href="#__codelineno-0-184">184</a></span>
-<span class="normal"><a href="#__codelineno-0-185">185</a></span>
-<span class="normal"><a href="#__codelineno-0-186">186</a></span>
-<span class="normal"><a href="#__codelineno-0-187">187</a></span>
-<span class="normal"><a href="#__codelineno-0-188">188</a></span>
-<span class="normal"><a href="#__codelineno-0-189">189</a></span>
-<span class="normal"><a href="#__codelineno-0-190">190</a></span>
-<span class="normal"><a href="#__codelineno-0-191">191</a></span>
-<span class="normal"><a href="#__codelineno-0-192">192</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-140"><a id="__codelineno-0-140" name="__codelineno-0-140"></a><span class="k">def</span><span class="w"> </span><span class="nf">pose_from_landmarks_mlp</span><span class="p">(</span>
-</span><span id="__span-0-141"><a id="__codelineno-0-141" name="__codelineno-0-141"></a>    <span class="n">landmarks_2d</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
-</span><span id="__span-0-142"><a id="__codelineno-0-142" name="__codelineno-0-142"></a>    <span class="n">bboxes</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-143"><a id="__codelineno-0-143" name="__codelineno-0-143"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-144"><a id="__codelineno-0-144" name="__codelineno-0-144"></a><span class="w">    </span><span class="sd">"""Estimate 6DoF pose from 68 2D landmarks.</span>
-</span><span id="__span-0-145"><a id="__codelineno-0-145" name="__codelineno-0-145"></a>
-</span><span id="__span-0-146"><a id="__codelineno-0-146" name="__codelineno-0-146"></a><span class="sd">    Bbox-free: normalizes landmarks by their own centroid + inter-eye</span>
-</span><span id="__span-0-147"><a id="__codelineno-0-147" name="__codelineno-0-147"></a><span class="sd">    distance, so the MLP is decoupled from upstream face-detector bbox</span>
-</span><span id="__span-0-148"><a id="__codelineno-0-148" name="__codelineno-0-148"></a><span class="sd">    conventions (img2pose loose vs retinaface tight).</span>
-</span><span id="__span-0-149"><a id="__codelineno-0-149" name="__codelineno-0-149"></a>
-</span><span id="__span-0-150"><a id="__codelineno-0-150" name="__codelineno-0-150"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-151"><a id="__codelineno-0-151" name="__codelineno-0-151"></a><span class="sd">        landmarks_2d: ``[B, 68, 2]`` landmark coordinates.</span>
-</span><span id="__span-0-152"><a id="__codelineno-0-152" name="__codelineno-0-152"></a><span class="sd">        bboxes: ignored (kept in signature for backward compatibility).</span>
-</span><span id="__span-0-153"><a id="__codelineno-0-153" name="__codelineno-0-153"></a>
-</span><span id="__span-0-154"><a id="__codelineno-0-154" name="__codelineno-0-154"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-155"><a id="__codelineno-0-155" name="__codelineno-0-155"></a><span class="sd">        ``[B, 6]`` pose tensor with columns</span>
-</span><span id="__span-0-156"><a id="__codelineno-0-156" name="__codelineno-0-156"></a><span class="sd">        ``(Pitch, Roll, Yaw, X, Y, Z)`` matching ``FEAT_FACEPOSE_COLUMNS_6D``.</span>
-</span><span id="__span-0-157"><a id="__codelineno-0-157" name="__codelineno-0-157"></a><span class="sd">        Returns ``None`` if the pose-MLP weights are not available.</span>
-</span><span id="__span-0-158"><a id="__codelineno-0-158" name="__codelineno-0-158"></a><span class="sd">    """</span>
-</span><span id="__span-0-159"><a id="__codelineno-0-159" name="__codelineno-0-159"></a>    <span class="n">device</span> <span class="o">=</span> <span class="n">landmarks_2d</span><span class="o">.</span><span class="n">device</span>
-</span><span id="__span-0-160"><a id="__codelineno-0-160" name="__codelineno-0-160"></a>    <span class="n">loaded</span> <span class="o">=</span> <span class="n">_load_pose_mlp</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">device</span><span class="p">))</span>
-</span><span id="__span-0-161"><a id="__codelineno-0-161" name="__codelineno-0-161"></a>    <span class="k">if</span> <span class="n">loaded</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-162"><a id="__codelineno-0-162" name="__codelineno-0-162"></a>        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="__span-0-163"><a id="__codelineno-0-163" name="__codelineno-0-163"></a>    <span class="n">model</span><span class="p">,</span> <span class="n">y_mean</span><span class="p">,</span> <span class="n">y_std</span> <span class="o">=</span> <span class="n">loaded</span>
-</span><span id="__span-0-164"><a id="__codelineno-0-164" name="__codelineno-0-164"></a>    <span class="n">y_mean_t</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">y_mean</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-</span><span id="__span-0-165"><a id="__codelineno-0-165" name="__codelineno-0-165"></a>    <span class="n">y_std_t</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">y_std</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-</span><span id="__span-0-166"><a id="__codelineno-0-166" name="__codelineno-0-166"></a>
-</span><span id="__span-0-167"><a id="__codelineno-0-167" name="__codelineno-0-167"></a>    <span class="k">if</span> <span class="n">landmarks_2d</span><span class="o">.</span><span class="n">dim</span><span class="p">()</span> <span class="o">!=</span> <span class="mi">3</span> <span class="ow">or</span> <span class="n">landmarks_2d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
-</span><span id="__span-0-168"><a id="__codelineno-0-168" name="__codelineno-0-168"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="__span-0-169"><a id="__codelineno-0-169" name="__codelineno-0-169"></a>            <span class="sa">f</span><span class="s2">"landmarks_2d must be [B, 68, 2], got </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">landmarks_2d</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="__span-0-170"><a id="__codelineno-0-170" name="__codelineno-0-170"></a>        <span class="p">)</span>
-</span><span id="__span-0-171"><a id="__codelineno-0-171" name="__codelineno-0-171"></a>    <span class="k">if</span> <span class="n">landmarks_2d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">68</span><span class="p">:</span>
-</span><span id="__span-0-172"><a id="__codelineno-0-172" name="__codelineno-0-172"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="__span-0-173"><a id="__codelineno-0-173" name="__codelineno-0-173"></a>            <span class="sa">f</span><span class="s2">"pose-MLP requires 68 landmarks, got </span><span class="si">{</span><span class="n">landmarks_2d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="__span-0-174"><a id="__codelineno-0-174" name="__codelineno-0-174"></a>        <span class="p">)</span>
-</span><span id="__span-0-175"><a id="__codelineno-0-175" name="__codelineno-0-175"></a>
-</span><span id="__span-0-176"><a id="__codelineno-0-176" name="__codelineno-0-176"></a>    <span class="n">x</span> <span class="o">=</span> <span class="n">landmarks_2d</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>  <span class="c1"># [B, 68]</span>
-</span><span id="__span-0-177"><a id="__codelineno-0-177" name="__codelineno-0-177"></a>    <span class="n">y</span> <span class="o">=</span> <span class="n">landmarks_2d</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
-</span><span id="__span-0-178"><a id="__codelineno-0-178" name="__codelineno-0-178"></a>    <span class="n">cx</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-0-179"><a id="__codelineno-0-179" name="__codelineno-0-179"></a>    <span class="n">cy</span> <span class="o">=</span> <span class="n">y</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-0-180"><a id="__codelineno-0-180" name="__codelineno-0-180"></a>    <span class="c1"># Inter-eye distance (dlib-68: 36 = left-eye outer corner, 45 = right-eye outer corner).</span>
-</span><span id="__span-0-181"><a id="__codelineno-0-181" name="__codelineno-0-181"></a>    <span class="n">dx</span> <span class="o">=</span> <span class="n">x</span><span class="p">[:,</span> <span class="mi">36</span><span class="p">]</span> <span class="o">-</span> <span class="n">x</span><span class="p">[:,</span> <span class="mi">45</span><span class="p">]</span>
-</span><span id="__span-0-182"><a id="__codelineno-0-182" name="__codelineno-0-182"></a>    <span class="n">dy</span> <span class="o">=</span> <span class="n">y</span><span class="p">[:,</span> <span class="mi">36</span><span class="p">]</span> <span class="o">-</span> <span class="n">y</span><span class="p">[:,</span> <span class="mi">45</span><span class="p">]</span>
-</span><span id="__span-0-183"><a id="__codelineno-0-183" name="__codelineno-0-183"></a>    <span class="n">iod</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">dx</span> <span class="o">*</span> <span class="n">dx</span> <span class="o">+</span> <span class="n">dy</span> <span class="o">*</span> <span class="n">dy</span><span class="p">)</span><span class="o">.</span><span class="n">clamp_min</span><span class="p">(</span><span class="mf">1e-6</span><span class="p">)</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
-</span><span id="__span-0-184"><a id="__codelineno-0-184" name="__codelineno-0-184"></a>    <span class="n">x_norm</span> <span class="o">=</span> <span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">cx</span><span class="p">)</span> <span class="o">/</span> <span class="n">iod</span>
-</span><span id="__span-0-185"><a id="__codelineno-0-185" name="__codelineno-0-185"></a>    <span class="n">y_norm</span> <span class="o">=</span> <span class="p">(</span><span class="n">y</span> <span class="o">-</span> <span class="n">cy</span><span class="p">)</span> <span class="o">/</span> <span class="n">iod</span>
-</span><span id="__span-0-186"><a id="__codelineno-0-186" name="__codelineno-0-186"></a>    <span class="n">feat</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">x_norm</span><span class="p">,</span> <span class="n">y_norm</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-</span><span id="__span-0-187"><a id="__codelineno-0-187" name="__codelineno-0-187"></a>
-</span><span id="__span-0-188"><a id="__codelineno-0-188" name="__codelineno-0-188"></a>    <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">inference_mode</span><span class="p">():</span>
-</span><span id="__span-0-189"><a id="__codelineno-0-189" name="__codelineno-0-189"></a>        <span class="n">z</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">feat</span><span class="p">)</span>
-</span><span id="__span-0-190"><a id="__codelineno-0-190" name="__codelineno-0-190"></a>        <span class="n">pose</span> <span class="o">=</span> <span class="n">z</span> <span class="o">*</span> <span class="n">y_std_t</span> <span class="o">+</span> <span class="n">y_mean_t</span>
-</span><span id="__span-0-191"><a id="__codelineno-0-191" name="__codelineno-0-191"></a>
-</span><span id="__span-0-192"><a id="__codelineno-0-192" name="__codelineno-0-192"></a>    <span class="k">return</span> <span class="n">pose</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-140">140</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-141">141</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-142">142</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-143">143</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-144">144</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-145">145</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-146">146</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-147">147</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-148">148</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-149">149</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-150">150</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-151">151</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-152">152</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-153">153</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-154">154</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-155">155</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-156">156</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-157">157</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-158">158</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-159">159</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-160">160</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-161">161</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-162">162</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-163">163</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-164">164</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-165">165</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-166">166</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-167">167</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-168">168</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-169">169</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-170">170</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-171">171</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-172">172</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-173">173</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-174">174</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-175">175</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-176">176</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-177">177</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-178">178</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-179">179</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-180">180</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-181">181</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-182">182</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-183">183</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-184">184</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-185">185</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-186">186</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-187">187</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-188">188</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-189">189</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-190">190</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-191">191</a></span>
+<span class="normal"><a href="#feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-192">192</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-140"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-140" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-140"></a><span class="k">def</span><span class="w"> </span><span class="nf">pose_from_landmarks_mlp</span><span class="p">(</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-141"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-141" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-141"></a>    <span class="n">landmarks_2d</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-142"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-142" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-142"></a>    <span class="n">bboxes</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-143"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-143" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-143"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-144"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-144" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-144"></a><span class="w">    </span><span class="sd">"""Estimate 6DoF pose from 68 2D landmarks.</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-145"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-145" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-145"></a>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-146"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-146" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-146"></a><span class="sd">    Bbox-free: normalizes landmarks by their own centroid + inter-eye</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-147"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-147" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-147"></a><span class="sd">    distance, so the MLP is decoupled from upstream face-detector bbox</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-148"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-148" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-148"></a><span class="sd">    conventions (img2pose loose vs retinaface tight).</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-149"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-149" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-149"></a>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-150"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-150" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-150"></a><span class="sd">    Args:</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-151"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-151" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-151"></a><span class="sd">        landmarks_2d: ``[B, 68, 2]`` landmark coordinates.</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-152"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-152" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-152"></a><span class="sd">        bboxes: ignored (kept in signature for backward compatibility).</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-153"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-153" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-153"></a>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-154"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-154" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-154"></a><span class="sd">    Returns:</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-155"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-155" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-155"></a><span class="sd">        ``[B, 6]`` pose tensor with columns</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-156"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-156" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-156"></a><span class="sd">        ``(Pitch, Roll, Yaw, X, Y, Z)`` matching ``FEAT_FACEPOSE_COLUMNS_6D``.</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-157"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-157" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-157"></a><span class="sd">        Returns ``None`` if the pose-MLP weights are not available.</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-158"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-158" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-158"></a><span class="sd">    """</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-159"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-159" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-159"></a>    <span class="n">device</span> <span class="o">=</span> <span class="n">landmarks_2d</span><span class="o">.</span><span class="n">device</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-160"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-160" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-160"></a>    <span class="n">loaded</span> <span class="o">=</span> <span class="n">_load_pose_mlp</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">device</span><span class="p">))</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-161"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-161" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-161"></a>    <span class="k">if</span> <span class="n">loaded</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-162"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-162" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-162"></a>        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-163"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-163" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-163"></a>    <span class="n">model</span><span class="p">,</span> <span class="n">y_mean</span><span class="p">,</span> <span class="n">y_std</span> <span class="o">=</span> <span class="n">loaded</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-164"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-164" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-164"></a>    <span class="n">y_mean_t</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">y_mean</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-165"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-165" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-165"></a>    <span class="n">y_std_t</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">y_std</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-166"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-166" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-166"></a>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-167"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-167" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-167"></a>    <span class="k">if</span> <span class="n">landmarks_2d</span><span class="o">.</span><span class="n">dim</span><span class="p">()</span> <span class="o">!=</span> <span class="mi">3</span> <span class="ow">or</span> <span class="n">landmarks_2d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-168"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-168" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-168"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-169"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-169" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-169"></a>            <span class="sa">f</span><span class="s2">"landmarks_2d must be [B, 68, 2], got </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">landmarks_2d</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-170"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-170" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-170"></a>        <span class="p">)</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-171"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-171" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-171"></a>    <span class="k">if</span> <span class="n">landmarks_2d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">68</span><span class="p">:</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-172"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-172" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-172"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-173"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-173" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-173"></a>            <span class="sa">f</span><span class="s2">"pose-MLP requires 68 landmarks, got </span><span class="si">{</span><span class="n">landmarks_2d</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-174"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-174" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-174"></a>        <span class="p">)</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-175"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-175" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-175"></a>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-176"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-176" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-176"></a>    <span class="n">x</span> <span class="o">=</span> <span class="n">landmarks_2d</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>  <span class="c1"># [B, 68]</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-177"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-177" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-177"></a>    <span class="n">y</span> <span class="o">=</span> <span class="n">landmarks_2d</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-178"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-178" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-178"></a>    <span class="n">cx</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-179"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-179" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-179"></a>    <span class="n">cy</span> <span class="o">=</span> <span class="n">y</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-180"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-180" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-180"></a>    <span class="c1"># Inter-eye distance (dlib-68: 36 = left-eye outer corner, 45 = right-eye outer corner).</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-181"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-181" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-181"></a>    <span class="n">dx</span> <span class="o">=</span> <span class="n">x</span><span class="p">[:,</span> <span class="mi">36</span><span class="p">]</span> <span class="o">-</span> <span class="n">x</span><span class="p">[:,</span> <span class="mi">45</span><span class="p">]</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-182"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-182" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-182"></a>    <span class="n">dy</span> <span class="o">=</span> <span class="n">y</span><span class="p">[:,</span> <span class="mi">36</span><span class="p">]</span> <span class="o">-</span> <span class="n">y</span><span class="p">[:,</span> <span class="mi">45</span><span class="p">]</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-183"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-183" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-183"></a>    <span class="n">iod</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">dx</span> <span class="o">*</span> <span class="n">dx</span> <span class="o">+</span> <span class="n">dy</span> <span class="o">*</span> <span class="n">dy</span><span class="p">)</span><span class="o">.</span><span class="n">clamp_min</span><span class="p">(</span><span class="mf">1e-6</span><span class="p">)</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-184"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-184" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-184"></a>    <span class="n">x_norm</span> <span class="o">=</span> <span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">cx</span><span class="p">)</span> <span class="o">/</span> <span class="n">iod</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-185"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-185" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-185"></a>    <span class="n">y_norm</span> <span class="o">=</span> <span class="p">(</span><span class="n">y</span> <span class="o">-</span> <span class="n">cy</span><span class="p">)</span> <span class="o">/</span> <span class="n">iod</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-186"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-186" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-186"></a>    <span class="n">feat</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">x_norm</span><span class="p">,</span> <span class="n">y_norm</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-187"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-187" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-187"></a>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-188"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-188" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-188"></a>    <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">inference_mode</span><span class="p">():</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-189"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-189" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-189"></a>        <span class="n">z</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">feat</span><span class="p">)</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-190"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-190" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-190"></a>        <span class="n">pose</span> <span class="o">=</span> <span class="n">z</span> <span class="o">*</span> <span class="n">y_std_t</span> <span class="o">+</span> <span class="n">y_mean_t</span>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-191"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-191" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-191"></a>
+</span><span id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__span-0-192"><a id="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-192" name="feat.utils.face_pose_mlp.pose_from_landmarks_mlp--source--__codelineno-0-192"></a>    <span class="k">return</span> <span class="n">pose</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -2749,10 +2779,10 @@ conventions (img2pose loose vs retinaface tight).</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.sections", "navigation.expand", "navigation.path", "navigation.footer", "navigation.instant", "navigation.tracking", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "toc.follow", "navigation.indexes"], "search": "../../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.sections", "navigation.expand", "navigation.path", "navigation.footer", "navigation.instant", "navigation.tracking", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "toc.follow", "navigation.indexes"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
       

@@ -24,7 +24,7 @@
       
       
       <link rel="icon" href="../../images/logo/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -32,10 +32,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -60,7 +60,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/logo_sidebar.css?v=0.1.26">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1748,6 +1748,8 @@
       
         
       
+        
+      
     
     
     
@@ -2137,6 +2139,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/feat/utils/storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2384,7 +2414,7 @@
 <h3 id="in-what-order-are-detected-faces-returned">In what order are detected faces returned?<a class="headerlink" href="#in-what-order-are-detected-faces-returned" title="Permanent link">&para;</a></h3>
 <p>Within a frame, faces are returned in the order the face detector emits them — this order is <strong>not</strong> guaranteed to be stable across frames, and a given person will not necessarily occupy the same row position from frame to frame. To group detections by person across a video, use the identity labels (<code>Fex.identities</code>, computed via <code>Fex.compute_identities()</code>) rather than row position. If you need a deterministic per-frame order, sort each frame's rows yourself (e.g. by <code>FaceRectX</code>).</p>
 <h3 id="py-feat-is-treating-the-same-person-as-multiple-identities-or-treating-different-people-as-the-same-identity">Py-feat is treating the same person as multiple identities or treating different people as the same identity<a class="headerlink" href="#py-feat-is-treating-the-same-person-as-multiple-identities-or-treating-different-people-as-the-same-identity" title="Permanent link">&para;</a></h3>
-<p>Similar to the previous issue, you can control the sensitivity of how confidently identity embeddings are retreated as different using the <code>face_identity_threshold</code> argument to <code>Detectorv1.detect()</code> from the default of <code>0.8</code> to something higher or lower. This will make the detector more conservative or liberal respectively, in how distinct identity embeddings have to be to be considered different people.</p>
+<p>Similar to the previous issue, you can control the sensitivity of how confidently identity embeddings are retreated as different using the <code>face_identity_threshold</code> argument to <code>Detectorv1.detect()</code> from its default (<code>0.4</code> for the ArcFace identity model, <code>0.7</code> for FaceNet) to something higher or lower. This will make the detector more conservative or liberal respectively, in how distinct identity embeddings have to be to be considered different people.</p>
 <h3 id="how-can-i-speed-things-up-and-control-memory-usage">How can I speed things up and control memory usage?<a class="headerlink" href="#how-can-i-speed-things-up-and-control-memory-usage" title="Permanent link">&para;</a></h3>
 <p>By default all images or video frames are processed independently in batches of size 1 using your CPU. If you have a GPU, use the <code>device</code> argument when initializing a detector to make use of it — <code>Detectorv1(device='cuda')</code> for NVIDIA GPUs or <code>Detectorv1(device='mps')</code> for Apple Silicon. Both <code>Detectorv1</code> and <code>Detectorv2</code> support CUDA and MPS. To perform detections in parallel, increase the <code>batch_size</code> argument to <code>Detectorv1.detect()</code> from the default of 1. The largest batch size you can use without crashing your kernel is limited by the amount of VRAM available to your GPU (or RAM if you're using CPU).</p>
 <p>In order to use batching you must either:
@@ -2392,6 +2422,8 @@
 - use a list of images - where each image has the same dimensions
 - use a list of images and set <code>output_size=(width, height)</code> in <code>.detect()</code> to resize all images to the same dimensions before processing</p>
 <p>You can control parallelization of data loading using the <code>num_workers</code> argument to <code>.detect()</code>, which gets directly passed to pytorch's <a href="https://pytorch.org/tutorials/beginner/basics/data_tutorial.html">DataLoader</a>. Note that on Apple Silicon <code>num_workers &gt; 0</code> is frequently <em>slower</em> than the default of <code>0</code>, so we recommend leaving it at <code>0</code> unless you've benchmarked a speedup on your own hardware.</p>
+<p>Long videos no longer need special handling for memory. <code>.detect()</code> keeps results in RAM while they are small and, once they pass about 1 GB, moves them to a temporary file on disk and returns a <code>Fex</code> backed by that file. It behaves like any other <code>Fex</code>; the operating system loads only the parts you touch. Two environment variables adjust this if you need to: <code>PYFEAT_SPILL_GB</code> sets the size at which results move to disk, and <code>PYFEAT_TMPDIR</code> sets where the temporary file goes (it needs free space of roughly 9 KB per detected face for <code>Detectorv2</code>).</p>
+<p>To keep the results, call <code>fex.write("results.parquet")</code> and load them again with <code>read_feat("results.parquet")</code>. Parquet is the recommended format: it is about 2.5 times smaller than CSV, far faster to write, and remembers which columns are AUs, emotions, landmarks and so on. <code>fex.write()</code> also accepts <code>.csv</code>, <code>.tsv</code> and <code>.h5</code> file names. If you want results written to a file <em>while</em> a long job runs, pass <code>save="results.parquet"</code> (or a <code>.csv</code> name) to <code>.detect()</code>.</p>
 <h3 id="how-fast-is-video-processing">How fast is video processing?<a class="headerlink" href="#how-fast-is-video-processing" title="Permanent link">&para;</a></h3>
 <p>Py-Feat's original release prioritized correctness and a seamless out-of-the-box experience over raw speed, and was quite slow (roughly 1–3 fps). That is no longer the case: <strong><code>Detectorv1</code> (v1) is now much faster, supports batching, and runs on the GPU (CUDA and MPS)</strong>, and <strong><code>Detectorv2</code> is faster still</strong> — it computes its whole multi-task output in a single forward pass. For current speed and accuracy numbers, see the <a href="../../benchmarks/accuracy/">accuracy</a> and <a href="../../benchmarks/Speed/">speed</a> benchmarks.</p>
 <p>To get the most throughput, run on a GPU (<code>device='cuda'</code> or <code>device='mps'</code>) and increase <code>batch_size</code> in <code>.detect()</code> (see the question above).</p>
@@ -2494,10 +2526,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.expand", "navigation.path", "navigation.footer", "navigation.instant", "navigation.tracking", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "toc.follow", "navigation.indexes"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.expand", "navigation.path", "navigation.footer", "navigation.instant", "navigation.tracking", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "toc.follow", "navigation.indexes"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
       
