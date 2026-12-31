@@ -196,7 +196,7 @@ switch it to square-pad. The square-pad crop is v2-only.
   (HDBSCAN, gallery-aware, tracker-based).
 - **`detect()` results are streamed (`feat/utils/storage.py`)**: every batch
   must be complete when it reaches `FexStore.append` (frame/input, approx_time,
-  Identity via `IdentityGallery`, MPDetector pose) — do NOT add work over the
+  Identity via `IdentityGallery`) — do NOT add work over the
   whole Fex after the loop; past `PYFEAT_SPILL_GB` the float32 columns live in
   a memory-mapped temp file and a `.loc` write or `.copy()` there costs a full
   pass or pulls it all into RAM. Only float32 columns are spilled, so keep new
