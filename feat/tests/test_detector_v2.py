@@ -205,3 +205,57 @@ def test_bf16_matches_fp32(single_face_img):
     np.testing.assert_allclose(au16, au32, atol=0.05)
     emo16 = fex16[EMOTION_COLUMNS_V2].iloc[0].to_numpy(dtype=float)
     assert np.isclose(emo16.sum(), 1.0, atol=2e-2)
+
+
+# Many faces per batch (issue #384): the per-face models run in bounded groups.
+
+
+def _count_face_groups(detector, monkeypatch):
+    """Record how many faces each multitask / identity call receives."""
+    seen = {"multitask": [], "identity": []}
+    multitask, identity = detector.multitask, detector.identity_detector.forward
+
+    class Spy:
+        def __call__(self, faces):
+            seen["multitask"].append(faces.shape[0])
+            return multitask(faces)
+
+        def __getattr__(self, name):
+            return getattr(multitask, name)
+
+    def identity_spy(faces):
+        seen["identity"].append(faces.shape[0])
+        return identity(faces)
+
+    monkeypatch.setattr(detector, "multitask", Spy())
+    monkeypatch.setattr(detector.identity_detector, "forward", identity_spy)
+    return seen
+
+
+def test_face_batch_size_bounds_model_calls(detector, multi_face_img, monkeypatch):
+    """5 faces with face_batch_size=2 -> the models see groups of 2, 2, 1, and
+    the Fex is the same as when all 5 go through in one call."""
+    # fp32 for the comparison: under CUDA's bf16 autocast a face's output moves
+    # by up to ~0.6 px with whichever faces share its call, grouped or not.
+    monkeypatch.setattr(detector.multitask, "amp", False)
+    whole = detector.detect(multi_face_img, progress_bar=False)
+
+    seen = _count_face_groups(detector, monkeypatch)
+    monkeypatch.setattr(detector, "face_batch_size", 2)
+    grouped = detector.detect(multi_face_img, progress_bar=False)
+
+    assert seen == {"multitask": [2, 2, 1], "identity": [2, 2, 1]}
+    assert len(grouped) == len(whole) == 5
+    numeric = whole.select_dtypes("number").columns
+    # cuDNN picks kernels per batch size, so CUDA fp32 agrees to ~3e-3, not 1e-4.
+    atol = 1e-2 if _DEVICE == "cuda" else 1e-4
+    np.testing.assert_allclose(
+        grouped[numeric].to_numpy(dtype=float),
+        whole[numeric].to_numpy(dtype=float),
+        atol=atol, rtol=1e-4,
+    )
+
+
+def test_face_batch_size_validated():
+    with pytest.raises(ValueError, match="face_batch_size"):
+        Detectorv2(device="cpu", face_batch_size=0)

@@ -1117,6 +1117,33 @@ class HOGLayer(torch.nn.Module):
         return hog_image
 
 
+def _grid_sample_per_frame(frame, grid, face_indices, padding_mode):
+    """``grid_sample`` each face's chip from its own frame.
+
+    Indexing ``frame[face_indices]`` to feed ``grid_sample`` copies one whole
+    frame per face — 24 MiB per face at 1080p, so a crowd batch asks for tens
+    of GiB (issue #384), and on MPS a copy past ~8 GiB silently returns wrong
+    pixels. ``grid_sample`` computes every output pixel independently, so the
+    faces of one frame are instead stacked along the output height of a single
+    ``[1, C, H, W]`` call: no frame is ever duplicated, and the result is
+    identical.
+    """
+    N, out_h, out_w, _ = grid.shape
+    C = frame.shape[1]
+    out = frame.new_empty((N, C, out_h, out_w))
+    for b in torch.unique(face_indices).tolist():
+        sel = (face_indices == b).nonzero(as_tuple=True)[0]
+        n = sel.numel()
+        stacked = F.grid_sample(
+            frame[b : b + 1],
+            grid[sel].reshape(1, n * out_h, out_w, 2),
+            padding_mode=padding_mode,
+            align_corners=False,
+        )
+        out[sel] = stacked.reshape(C, n, out_h, out_w).transpose(0, 1)
+    return out
+
+
 def extract_face_from_bbox_torch(
     frame, detected_faces, face_size=112, expand_bbox=1.2, frame_idx=None
 ):
@@ -1217,14 +1244,10 @@ def extract_face_from_bbox_torch(
         face_indices = torch.arange(N, device=device) % B
     else:
         face_indices = frame_idx.to(device=device, dtype=torch.long)
-    frame_expanded = frame[face_indices]  # Select corresponding frame for each face
 
-    # Use grid_sample to extract and resize faces. padding_mode="zeros"
-    # (the default, made explicit) renders any off-frame region of the
-    # unclamped expanded box as black, keeping the crop framing consistent.
-    cropped_faces = F.grid_sample(
-        frame_expanded, grid, align_corners=False, padding_mode="zeros"
-    )
+    # padding_mode="zeros" renders any off-frame region of the unclamped
+    # expanded box as black, keeping the crop framing consistent.
+    cropped_faces = _grid_sample_per_frame(frame, grid, face_indices, "zeros")
 
     # The output shape should be (N, C, face_size, face_size)
     return cropped_faces, new_bboxes
@@ -1310,15 +1333,12 @@ def extract_face_square_pad_torch(
         face_indices = torch.arange(N, device=device) % B
     else:
         face_indices = frame_idx.to(device=device, dtype=torch.long)
-    frame_expanded = frame[face_indices]
 
     # reflection padding: off-frame square regions sample mirrored interior pixels
     # (vs the legacy default 'zeros'), so the GAP-pooled chip isn't diluted by
     # black borders at frame edges. The v2.5+ weights were trained on reflected
     # chips, so every device must use reflection (MPS supports it since torch 2.5).
-    cropped_faces = F.grid_sample(
-        frame_expanded, grid, padding_mode="reflection", align_corners=False
-    )
+    cropped_faces = _grid_sample_per_frame(frame, grid, face_indices, "reflection")
     return cropped_faces, crop_affine
 
 

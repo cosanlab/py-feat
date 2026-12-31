@@ -2,6 +2,7 @@
 py-feat helper functions and variables
 """
 
+import numpy as np
 import torch
 
 """ DEFINE IMPORTANT VARIABLES """
@@ -395,6 +396,27 @@ def set_torch_device(device="cpu"):
 
     else:
         return device
+
+
+def run_in_face_groups(model, faces, face_batch_size):
+    """Run a per-face ``model`` over at most ``face_batch_size`` faces per call.
+
+    ``detect(batch_size=...)`` counts frames, but the faces those frames hold
+    are unbounded (a crowd shot carries hundreds) and each model costs device
+    memory per face, so one call over all of them can ask for tens of GiB
+    (issue #384). Outputs — a tensor/array, or a tuple of them — are joined
+    back in face order.
+    """
+
+    def join(parts):
+        return torch.cat(parts) if torch.is_tensor(parts[0]) else np.concatenate(parts)
+
+    outs = [model(group) for group in faces.split(face_batch_size)]
+    if len(outs) == 1:
+        return outs[0]
+    if isinstance(outs[0], (tuple, list)):
+        return tuple(join(parts) for parts in zip(*outs))
+    return join(outs)
 
 
 def flatten_list(data):

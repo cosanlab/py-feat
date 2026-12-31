@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 import torch
+import torch.nn.functional as F
 from skimage.feature import hog as skimage_hog
 from torchvision.io import read_image
 from feat.transforms import Rescale
@@ -469,3 +470,80 @@ def test_square_pad_off_frame_crop_matches_cpu_on_mps():
         return faces.cpu()
 
     torch.testing.assert_close(crop("mps"), crop("cpu"), atol=1e-4, rtol=0)
+
+
+# Many-faces memory (issue #384): the crop must not copy a frame per face.
+
+
+def _crowd(n_faces=40, n_frames=3, h=120, w=160):
+    g = torch.Generator().manual_seed(0)
+    frames = torch.rand((n_frames, 3, h, w), generator=g)
+    cx = torch.rand(n_faces, generator=g) * w
+    cy = torch.rand(n_faces, generator=g) * h
+    half = 5 + torch.rand(n_faces, generator=g) * 20  # some boxes run off-frame
+    boxes = torch.stack([cx - half, cy - 1.2 * half, cx + half, cy + 1.2 * half], dim=1)
+    frame_idx = torch.randint(0, n_frames, (n_faces,), generator=g)  # not sorted
+    return frames, boxes, frame_idx
+
+
+def _per_face_copy_grid_sample(monkeypatch):
+    """Swap in the pre-#384 sampling (one full frame copied per face) as the
+    reference the per-frame implementation has to reproduce exactly."""
+    from feat.utils import image_operations
+
+    def reference(frame, grid, face_indices, padding_mode):
+        return F.grid_sample(
+            frame[face_indices], grid, padding_mode=padding_mode, align_corners=False
+        )
+
+    monkeypatch.setattr(image_operations, "_grid_sample_per_frame", reference)
+
+
+@pytest.mark.parametrize(
+    "crop", [extract_face_from_bbox_torch, extract_face_square_pad_torch]
+)
+def test_crop_matches_per_face_copy_reference(crop, monkeypatch):
+    frames, boxes, frame_idx = _crowd()
+    faces, meta = crop(frames, boxes, face_size=32, frame_idx=frame_idx)
+    _per_face_copy_grid_sample(monkeypatch)
+    ref_faces, ref_meta = crop(frames, boxes, face_size=32, frame_idx=frame_idx)
+    assert faces.shape == (40, 3, 32, 32)
+    torch.testing.assert_close(faces, ref_faces, atol=1e-6, rtol=0)
+    torch.testing.assert_close(meta, ref_meta)
+
+
+@pytest.mark.parametrize(
+    "crop", [extract_face_from_bbox_torch, extract_face_square_pad_torch]
+)
+def test_crop_never_duplicates_a_frame_per_face(crop, monkeypatch):
+    """Each grid_sample call gets ONE frame, however many faces it holds; the
+    sampled input therefore totals at most the batch itself, not N x frame."""
+    from feat.utils import image_operations
+
+    frames, boxes, frame_idx = _crowd(n_faces=200)
+    sampled = []
+    real = F.grid_sample
+
+    def spy(inp, grid, **kwargs):
+        sampled.append(tuple(inp.shape))
+        return real(inp, grid, **kwargs)
+
+    monkeypatch.setattr(image_operations.F, "grid_sample", spy)
+    faces, _ = crop(frames, boxes, face_size=16, frame_idx=frame_idx)
+    assert faces.shape[0] == 200
+    assert all(shape[0] == 1 for shape in sampled)
+    assert len(sampled) <= frames.shape[0]
+
+
+@pytest.mark.parametrize(
+    "crop", [extract_face_from_bbox_torch, extract_face_square_pad_torch]
+)
+def test_crop_with_no_faces_returns_empty(crop):
+    frames, _, _ = _crowd()
+    faces, _ = crop(
+        frames,
+        torch.empty((0, 4)),
+        face_size=16,
+        frame_idx=torch.empty((0,), dtype=torch.long),
+    )
+    assert faces.shape == (0, 3, 16, 16)
