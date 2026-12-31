@@ -118,7 +118,9 @@ class FexSeries(Series):
         self.sessions = kwargs.pop("sessions", None)
         super().__init__(*args, **kwargs)
 
-    _metadata = [
+    # Series._metadata holds the name: without it a sliced or unpickled row
+    # has none.
+    _metadata = Series._metadata + [
         "au_columns",
         "emotion_columns",
         "facebox_columns",
@@ -156,10 +158,8 @@ class FexSeries(Series):
     def __finalize__(self, other, method=None, **kwargs):
         """Propagate metadata from other to self"""
         for name in self._metadata:
-            object.__setattr__(self, name, getattr(other, name, None))
-        # pandas keeps a Series' name in its own _metadata, which ours replaces.
-        if isinstance(other, Series):
-            self.name = other.name
+            if hasattr(other, name):
+                object.__setattr__(self, name, getattr(other, name))
         return self
 
     @property

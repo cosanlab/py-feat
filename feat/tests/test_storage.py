@@ -1,6 +1,7 @@
 """FexStore (RAM / memory-mapped result collection), Fex.write and read_feat."""
 
 import inspect
+import pickle
 import warnings
 import os
 
@@ -206,6 +207,9 @@ def test_row_reads_do_not_keep_a_copy_of_the_table():
     np.testing.assert_array_equal(row.to_numpy(), expected.to_numpy())
     assert row.sampling_freq == 30.0
     assert fex.iloc[7][scattered].name == 7
+    restored = pickle.loads(pickle.dumps(fex.iloc[7]))
+    assert restored.name == 7 and restored.sampling_freq == 30.0
+    assert pickle.loads(pickle.dumps(fex["c1"])).name == "c1"
     if int(pd.__version__.split(".")[0]) >= 3:
         held = row.to_numpy()
         held = held if held.base is None else held.base
