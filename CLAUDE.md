@@ -194,6 +194,13 @@ switch it to square-pad. The square-pad crop is v2-only.
   still v0.6-era. Roadmap at
   `docs/superpowers/specs/2026-05-02-identity-detection-roadmap.md`
   (HDBSCAN, gallery-aware, tracker-based).
+- **`detect()` results are streamed (`feat/utils/storage.py`)**: every batch
+  must be complete when it reaches `FexStore.append` (frame/input, approx_time,
+  Identity via `IdentityGallery`, MPDetector pose) — do NOT add work over the
+  whole Fex after the loop; past `PYFEAT_SPILL_GB` the float32 columns live in
+  a memory-mapped temp file and a `.loc` write or `.copy()` there costs a full
+  pass or pulls it all into RAM. Only float32 columns are spilled, so keep new
+  wide outputs float32.
 - **Docs render cache (`docs/_rendered/`)**: the tutorials/benchmarks are
   `mode: cached` in `docs/book.yml` — `marimo-book build` reuses the committed
   `docs/_rendered/*.md` (+ `manifest.json`) and does NOT execute them, so the
