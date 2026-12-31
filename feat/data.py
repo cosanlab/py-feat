@@ -9,6 +9,7 @@ from copy import deepcopy
 import numpy as np
 import pandas as pd
 from pandas import DataFrame, Series
+from pandas.core.indexing import _LocIndexer
 from feat.utils.stats import (
     clean_signal,
     downsample,
@@ -117,7 +118,9 @@ class FexSeries(Series):
         self.sessions = kwargs.pop("sessions", None)
         super().__init__(*args, **kwargs)
 
-    _metadata = [
+    # Series._metadata holds the name: without it a sliced or unpickled row
+    # has none.
+    _metadata = Series._metadata + [
         "au_columns",
         "emotion_columns",
         "facebox_columns",
@@ -155,7 +158,8 @@ class FexSeries(Series):
     def __finalize__(self, other, method=None, **kwargs):
         """Propagate metadata from other to self"""
         for name in self._metadata:
-            object.__setattr__(self, name, getattr(other, name, None))
+            if hasattr(other, name):
+                object.__setattr__(self, name, getattr(other, name))
         return self
 
     @property
@@ -394,6 +398,40 @@ class FexSeries(Series):
 
 
 # TODO: Switch all print statements to respect verbose
+class _RowFirstLoc(_LocIndexer):
+    """``DataFrame.loc`` that answers ``loc[row, [columns]]`` from the row.
+
+    pandas 3 takes the columns first. When they are a scattered subset of one
+    block that is a copy of every row, and the Series it returns keeps the copy
+    alive, so a loop of per-row reads uses memory quadratic in the number of
+    rows. A Fex is one block after ``copy()`` or ``read_feat``.
+    """
+
+    def __getitem__(self, key):
+        index = self.obj.index
+        if (
+            self.axis is None
+            and isinstance(key, tuple)
+            and len(key) == 2
+            and pd.api.types.is_scalar(key[0])
+            and isinstance(key[1], (list, np.ndarray, pd.Index))
+            and not isinstance(index, pd.MultiIndex)
+            and index.is_unique
+        ):
+            # A partial date string or an interval lookup matches several rows.
+            position = index.get_loc(key[0])
+            if isinstance(position, (int, np.integer)):
+                # Narrowing to the named columns too skips the string
+                # columns, which are the slow part of taking one row.
+                columns = slice(None)
+                if pd.api.types.infer_dtype(key[1], skipna=False) == "string":
+                    found = self.obj.columns.get_indexer_for(key[1])
+                    if (found >= 0).all():
+                        columns = np.unique(found)
+                return _LocIndexer("loc", self.obj.iloc[[position], columns])[key]
+        return super().__getitem__(key)
+
+
 class Fex(DataFrame):
     """Fex is a class to represent facial expression (Fex) data
 
@@ -486,6 +524,13 @@ class Fex(DataFrame):
     @property
     def _constructor(self):
         return Fex
+
+    @property
+    def loc(self):
+        # pandas 2 already takes the row first.
+        if int(pd.__version__.split(".")[0]) < 3:
+            return super().loc
+        return _RowFirstLoc("loc", self)
 
     @property
     def _constructor_sliced(self):

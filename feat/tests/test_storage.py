@@ -1,6 +1,7 @@
 """FexStore (RAM / memory-mapped result collection), Fex.write and read_feat."""
 
 import inspect
+import pickle
 import warnings
 import os
 
@@ -149,6 +150,117 @@ def test_read_feat_spills_a_large_parquet_file(spill_dir, tmp_path, monkeypatch)
     monkeypatch.setenv("PYFEAT_SPILL_GB", "0")
     back = read_feat(tmp_path / "fex.parquet")
     pd.testing.assert_frame_equal(pd.DataFrame(back), pd.DataFrame(fex))
+
+
+@pytest.mark.skipif(
+    int(pd.__version__.split(".")[0]) < 3,
+    reason="pandas 2 merges same-typed blocks on concat",
+)
+@pytest.mark.parametrize("spill_bytes", [None, 1], ids=["ram", "spilled"])
+def test_feature_groups_keep_their_own_blocks(spill_bytes):
+    """Reading one row of several feature groups must not copy those columns
+    for every row and keep the copy: that made per-row reads use memory
+    quadratic in the number of rows (py-feat 2.1.6)."""
+    landmarks = [f"x_{i}" for i in range(6)]
+    aus = [f"AU{i:02d}" for i in range(4)]
+    rest = [f"mesh_x_{i}" for i in range(5)]
+    rng = np.random.default_rng(0)
+    batch = pd.DataFrame(
+        rng.random((50, 15), dtype=np.float32), columns=landmarks + aus + rest
+    )
+    batch.insert(0, "frame", np.arange(50))
+    metadata = {"landmark_columns": landmarks, "au_columns": aus}
+    with FexStore(metadata=metadata, spill_bytes=spill_bytes) as store:
+        for _ in range(4):
+            store.append(batch)
+        out = store.finish()
+
+    pd.testing.assert_frame_equal(out, pd.concat([batch] * 4, ignore_index=True))
+    floats = [b for b in out._mgr.blocks if b.dtype == np.float32]
+    assert sorted(b.shape[0] for b in floats) == [4, 5, 6]
+    buffer = floats[0].values
+    while isinstance(buffer.base, np.ndarray):
+        buffer = buffer.base
+    assert all(np.shares_memory(b.values, buffer) for b in floats)
+
+    row = out.loc[3, landmarks + aus]
+    held = row.to_numpy()
+    held = held if held.base is None else held.base
+    assert held.nbytes <= 10 * 4
+
+
+def test_row_reads_do_not_keep_a_copy_of_the_table():
+    """`fex.loc[row, columns]` on a one-block Fex (after copy() or read_feat)
+    must not return a view of a copy of every row."""
+    names = [f"c{i}" for i in range(40)]
+    rng = np.random.default_rng(0)
+    frame = pd.DataFrame(rng.random((500, 40), dtype=np.float32), columns=names)
+    frame.insert(0, "input", "video.mp4")
+    fex = Fex(frame, sampling_freq=30.0)
+    scattered = names[3:9] + names[20:25] + [names[30], names[12]]
+
+    row = fex.loc[7, scattered]
+
+    expected = pd.DataFrame(fex).loc[7, scattered]
+    assert row.name == 7 and list(row.index) == scattered
+    assert row.dtype == expected.dtype
+    np.testing.assert_array_equal(row.to_numpy(), expected.to_numpy())
+    assert row.sampling_freq == 30.0
+    assert fex.iloc[7][scattered].name == 7
+    restored = pickle.loads(pickle.dumps(fex.iloc[7]))
+    assert restored.name == 7 and restored.sampling_freq == 30.0
+    assert pickle.loads(pickle.dumps(fex["c1"])).name == "c1"
+    if int(pd.__version__.split(".")[0]) >= 3:
+        held = row.to_numpy()
+        held = held if held.base is None else held.base
+        assert held.nbytes <= len(scattered) * 4
+    assert list(fex.loc[7, ["input", "c1"]]) == list(pd.DataFrame(fex).loc[7, ["input", "c1"]])
+    with pytest.raises(KeyError):
+        fex.loc[10_000, scattered]
+
+
+@pytest.mark.parametrize(
+    "columns",
+    [
+        ["c3", "c3", "c1"],
+        ["input", "c2"],
+        np.array(["c5", "c0"]),
+        pd.Index(["c4", "c4"]),
+        [True, False, True, False, False, False, False],
+        iter(["c2", "c0"]),
+    ],
+    ids=["repeated", "mixed", "array", "index", "mask", "iterator"],
+)
+def test_row_reads_match_pandas(columns):
+    frame = pd.DataFrame(
+        np.arange(30, dtype=np.float32).reshape(5, 6), columns=[f"c{i}" for i in range(6)]
+    )
+    frame.insert(0, "input", "video.mp4")
+    keys = list(columns) if not isinstance(columns, (list, np.ndarray, pd.Index)) else columns
+    expected = frame.loc[2, keys]
+
+    got = Fex(frame).loc[2, iter(keys) if keys is not columns else columns]
+
+    assert list(got.index) == list(expected.index)
+    assert list(got) == list(expected)
+    assert got.dtype == expected.dtype and got.name == expected.name
+
+
+def test_row_reads_with_duplicate_column_labels_match_pandas():
+    frame = pd.DataFrame(np.arange(20, dtype=np.float32).reshape(5, 4), columns=list("abac"))
+    expected = frame.loc[2, ["a", "a"]]
+    got = Fex(frame).loc[2, ["a", "a"]]
+    assert list(got.index) == list(expected.index) and list(got) == list(expected)
+
+
+def test_a_row_label_matching_several_rows_returns_them_all():
+    frame = pd.DataFrame(
+        np.arange(10, dtype=np.float32).reshape(5, 2),
+        columns=["a", "b"],
+        index=pd.date_range("2020-01-01", periods=5),
+    )
+    got = Fex(frame).loc["2020-01", ["b", "a"]]
+    pd.testing.assert_frame_equal(pd.DataFrame(got), frame.loc["2020-01", ["b", "a"]])
 
 
 def test_compute_identities_leaves_the_original_untouched():
