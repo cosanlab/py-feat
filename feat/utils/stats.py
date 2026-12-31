@@ -560,6 +560,10 @@ def _cluster_hdbscan(normed, threshold, min_cluster_size):
         min_cluster_size=max(2, int(min_cluster_size)),
         metric="euclidean",
         cluster_selection_epsilon=eps,
+        # A recording of one person is one cluster. Without this HDBSCAN never
+        # returns a single cluster, and scikit-learn's epsilon search raises
+        # TypeError when every face merges into the root.
+        allow_single_cluster=True,
         copy=False,                 # `normed` is a fresh array; no need to copy
     )
     return clusterer.fit_predict(normed).astype(np.int64)

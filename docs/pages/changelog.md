@@ -1,5 +1,61 @@
 # Change Log
 
+Full notes for each release are on the
+[GitHub releases page](https://github.com/cosanlab/py-feat/releases).
+
+# Unreleased
+
+- **`compute_identities(method="hdbscan")` no longer fails on a recording of one person.** scikit-learn's HDBSCAN refuses to return a single cluster by default and raised `TypeError` when every face merged into one. Unrelated faces are now labelled `"Unknown"` instead of being forced into shared identities.
+- `compute_identities` no longer raises pandas' "highly fragmented" warning on a Fex loaded from CSV. *(PR #390)*
+- Windows is now a required CI platform, and the install page documents the FFmpeg requirement for video.
+
+# 2.1.6
+
+- **torch 2.16 support.** torch 2.16 refuses pre-1.6 checkpoints, so `Detectorv1` failed to load. The five affected checkpoints now load from safetensors files with identical weights. *(PR #388)*
+- **Bounded memory on frames with many faces.** Face crops no longer copy the frame once per face, and per-face models run over groups of `face_batch_size` faces (default 64). All faces are still detected. *(issue #384, PR #385)*
+- **Bounded memory on long videos.** `detect()` keeps results in RAM up to about 1 GB, then moves the numeric columns to a memory-mapped temporary file automatically (`PYFEAT_SPILL_GB`, `PYFEAT_TMPDIR`). *(PR #387)*
+- **Parquet output.** `detect(save="results.parquet")` streams results while detecting; `Fex.write(path)` exports Parquet, CSV, TSV or HDF5; `read_feat` reads Parquet and restores the Fex metadata. New dependency: `pyarrow>=14`. *(PR #387)*
+- **Identity.** Faces are aligned to the ArcFace five-point template before embedding (LFW verification 99.10% → 99.85%, clustering BCubed F 0.63 → 0.997). `face_identity_threshold` now defaults per model (0.4 for ArcFace, 0.7 for FaceNet) instead of 0.8, and two faces in one frame are never given the same identity. *(PR #386)*
+- **BREAKING: `MPDetector` is removed.** It was an intermediate step between `Detectorv1` and `Detectorv2`, and its TorchScript face mesh cannot load on torch 2.16. Use `Detectorv2`. *(PR #388)*
+- **BREAKING: `detect()` no longer accepts arbitrary keyword arguments**; a misspelled argument raises `TypeError`.
+- Minimum versions raised: `torch>=2.11`, `torchvision>=0.26`, `torchcodec>=1.0`.
+
+# 2.1.5
+
+- `plot_face_mesh(emotion=...)` and `plot_face_mesh(blendshapes=...)` render a 478-vertex mesh from emotion or blendshape values, using new v6 models fit on Detectorv2 v2.8 outputs. `emotion_to_mesh_pls_v5` has permuted column labels and now warns on load. *(PR #380)*
+
+# 2.1.4
+
+- `Detectorv2` on Apple Silicon (MPS) now matches CPU/CUDA for faces whose crop runs off the frame: all devices use reflection padding. *(issue #379)*
+
+# 2.1.3
+
+- The AU→mesh visualization default is now v6, fit on the v2.8 detector weights that have shipped since 2.1.2 (held-out R² 0.47 vs 0.36 for v5).
+
+# 2.1.2
+
+- `Detectorv2` defaults to the multitask **v2.8** checkpoint, trained under a stricter holdout. Known regression: MPIIGaze is slightly worse (8.0° → 8.3°).
+
+# 2.1.1
+
+- Head and gaze pitch from `Detectorv2` are canonical +up again (2.1.0 passed the model's raw y-down pitch through).
+
+# 2.1.0
+
+- `Detectorv2` defaults to the multitask **v2.7** model with eye-aware gaze (ETH-XGaze 43.2° → 5.1°). Known limitation: continuous valence/arousal on video frames regresses against v2.5. *(PR #373)*
+
+# 2.0.3
+
+- Fixed the `Detectorv2` chip crop on MPS. *(PR #368)*
+
+# 2.0.2
+
+- AU and blendshape region overlays (`plot_face_regions`) use a cleaned per-triangle partition with whole, left/right-symmetric regions.
+
+# 2.0.1
+
+- Dense-mesh AU and blendshape region overlays (`plot_face_regions`). *(PR #353)*
+
 # 2.0.0
 
 ## Notes
