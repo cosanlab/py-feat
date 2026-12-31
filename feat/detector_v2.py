@@ -30,8 +30,8 @@ from feat.utils import run_in_face_groups, set_torch_device
 from feat.utils.stats import (
     IdentityGallery,
     default_identity_threshold,
-    identity_names,
 )
+from feat.utils.storage import FexStore
 from feat.utils.image_operations import (
     align_faces_to_arcface_template,
     arcface_points_from_mesh478,
@@ -546,14 +546,19 @@ class Detectorv2(nn.Module):
     def detect(self, inputs, data_type="image", output_size=None, batch_size=1,
                num_workers=0, pin_memory=False, face_identity_threshold=None,
                face_detection_threshold=None, skip_frames=None, progress_bar=True,
-               **kwargs):
+               save=None):
         """Detect faces + multitask features. Returns a native-v2 Fex.
 
         ``batch_size`` counts frames, not faces. The number of faces in a batch
         is only known after detection; the per-face models run over at most
         ``self.face_batch_size`` faces at a time, so device memory stays bounded
-        on crowded frames. Host memory for the returned Fex still grows with the
-        total number of faces (about 9 KB per face row).
+        on crowded frames.
+
+        Results take about 9 KB per face. Past ``PYFEAT_SPILL_GB`` (default 1 GB)
+        they are moved to a temporary file and the returned Fex is backed by
+        that file rather than RAM, so long videos do not exhaust memory.
+        ``save`` additionally writes each batch to a ``.parquet`` or ``.csv``
+        file as it is processed.
 
         ``face_identity_threshold`` is the cosine similarity above which two
         faces count as one person; ``None`` uses the default for the identity
@@ -565,7 +570,21 @@ class Detectorv2(nn.Module):
                 self.info["identity_model"]
             )
         gallery = IdentityGallery(face_identity_threshold)
-        identities = []
+        fex_kwargs = dict(
+            au_columns=self.multitask.au_names,
+            emotion_columns=self.multitask.emotion_names,
+            facebox_columns=FEAT_FACEBOX_COLUMNS,
+            landmark_columns=openface_2d_landmark_columns,
+            facepose_columns=FEAT_FACEPOSE_COLUMNS_6D,
+            gaze_columns=FEAT_GAZE_COLUMNS,
+            identity_columns=FEAT_IDENTITY_COLUMNS[1:],
+            blendshape_columns=list(MP_BLENDSHAPE_NAMES),
+            detector="Detectorv2",
+            face_model=self.info["face_model"],
+            identity_model=self.info["identity_model"],
+            facepose_model=self.info["facepose_model"],
+            gaze_model=self.info["gaze_model"],
+        )
         thr = (face_detection_threshold if face_detection_threshold is not None
                else self.face_detection_threshold)
 
@@ -589,47 +608,33 @@ class Detectorv2(nn.Module):
             raise ValueError(f"unknown data_type {data_type!r}")
 
         iterator = tqdm(loader) if progress_bar else loader
-        batch_output, frame_counter = [], 0
-        for batch_id, batch_data in enumerate(iterator):
-            faces_data = self.detect_faces(batch_data["Image"],
-                                           face_detection_threshold=thr)
-            batch_results = self.forward(faces_data, batch_data)
+        frame_counter = 0
+        with FexStore(save=save, metadata=fex_kwargs) as store:
+            for batch_id, batch_data in enumerate(iterator):
+                faces_data = self.detect_faces(batch_data["Image"],
+                                               face_detection_threshold=thr)
+                batch_results = self.forward(faces_data, batch_data)
 
-            file_names, frame_ids = [], []
-            for i, face in enumerate(faces_data):
-                n = len(face["scores"])
-                fid = (batch_data["Frame"].detach().numpy()[i]
-                       if data_type.lower() == "video" else frame_counter + i)
-                frame_ids.append(np.repeat(fid, n))
-                file_names.append(np.repeat(batch_data["FileName"][i], n))
-            batch_results["input"] = np.concatenate(file_names)
-            batch_results["frame"] = np.concatenate(frame_ids)
-            identities.append(gallery.assign_embeddings(
-                batch_results[FEAT_IDENTITY_COLUMNS[1:]].to_numpy(),
-                frames=batch_results["frame"].to_numpy(),
-            ))
-            batch_output.append(batch_results)
-            frame_counter += batch_data["Image"].shape[0]
+                file_names, frame_ids = [], []
+                for i, face in enumerate(faces_data):
+                    n = len(face["scores"])
+                    fid = (batch_data["Frame"].detach().numpy()[i]
+                           if data_type.lower() == "video" else frame_counter + i)
+                    frame_ids.append(np.repeat(fid, n))
+                    file_names.append(np.repeat(batch_data["FileName"][i], n))
+                batch_results["input"] = np.concatenate(file_names)
+                batch_results["frame"] = np.concatenate(frame_ids)
+                if data_type.lower() == "video":
+                    batch_results["approx_time"] = [
+                        dataset.calc_approx_frame_time(x)
+                        for x in batch_results["frame"].to_numpy()
+                    ]
+                batch_results["Identity"] = gallery.label(
+                    batch_results[FEAT_IDENTITY_COLUMNS[1:]].to_numpy(),
+                    frames=batch_results["frame"].to_numpy(),
+                )
+                store.append(batch_results)
+                frame_counter += batch_data["Image"].shape[0]
 
-        concat_df = pd.concat(batch_output).reset_index(drop=True)
-        fex = Fex(
-            concat_df,
-            au_columns=self.multitask.au_names,
-            emotion_columns=self.multitask.emotion_names,
-            facebox_columns=FEAT_FACEBOX_COLUMNS,
-            landmark_columns=openface_2d_landmark_columns,
-            facepose_columns=FEAT_FACEPOSE_COLUMNS_6D,
-            gaze_columns=FEAT_GAZE_COLUMNS,
-            identity_columns=FEAT_IDENTITY_COLUMNS[1:],
-            blendshape_columns=list(MP_BLENDSHAPE_NAMES),
-            detector="Detectorv2",
-            face_model=self.info["face_model"],
-            identity_model=self.info["identity_model"],
-            facepose_model=self.info["facepose_model"],
-            gaze_model=self.info["gaze_model"],
-        )
-        if data_type.lower() == "video":
-            fex["approx_time"] = [dataset.calc_approx_frame_time(x)
-                                  for x in fex["frame"].to_numpy()]
-        fex["Identity"] = identity_names(np.concatenate(identities))
-        return fex
+            results = store.finish()
+        return Fex(results, **fex_kwargs)

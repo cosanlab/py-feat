@@ -93,9 +93,12 @@ def download_url(*args, **kwargs):
 
 
 def read_feat(fexfile):
-    """Read a CSV saved from a Py-Feat detector back into a ``Fex``.
+    """Read a Parquet or CSV file saved from a Py-Feat detector back into a ``Fex``.
 
-    Auto-detects whether the file came from ``Detectorv1`` or ``Detectorv2`` and
+    A Parquet file written by ``detect(save=...)`` or ``Fex.write`` carries its
+    own column-group metadata, and is read a block at a time, so a file larger
+    than memory comes back as a file-backed Fex. For CSV (and Parquet files
+    from elsewhere) the metadata is inferred: auto-detects whether the file came from ``Detectorv1`` or ``Detectorv2`` and
     restores the matching column-group metadata so the ``.aus`` / ``.emotions`` /
     ``.poses`` / ``.gaze`` accessors work. ``Detectorv2`` is identified by its
     valence/arousal + 478-vertex mesh columns, which ``Detectorv1`` never emits;
@@ -103,14 +106,22 @@ def read_feat(fexfile):
     than the lowercase v1 set.
 
     Args:
-        fexfile: Path to a facial-expression CSV.
+        fexfile: Path to a facial-expression Parquet or CSV file.
 
     Returns:
         Fex of processed facial expressions
     """
     from feat.multitask import EMOTION_COLUMNS_V2
 
-    d = pd.read_csv(fexfile)
+    from feat.utils.storage import PARQUET_SUFFIXES, read_parquet_frame
+
+    suffix = os.path.splitext(str(fexfile))[1].lower()
+    if suffix in PARQUET_SUFFIXES:
+        d, metadata = read_parquet_frame(fexfile)
+        if metadata:
+            return feat.Fex(d, filename=fexfile, **metadata)
+    else:
+        d = pd.read_csv(fexfile, sep="\t" if suffix == ".tsv" else ",")
     au_columns = [col for col in d.columns if "AU" in col]
     blendshape_columns = [col for col in MP_BLENDSHAPE_NAMES if col in d.columns] or None
     gaze_columns = [col for col in FEAT_GAZE_COLUMNS if col in d.columns] or None

@@ -30,6 +30,10 @@ In order to use batching you must either:
 
 You can control parallelization of data loading using the `num_workers` argument to `.detect()`, which gets directly passed to pytorch's [DataLoader](https://pytorch.org/tutorials/beginner/basics/data_tutorial.html). Note that on Apple Silicon `num_workers > 0` is frequently *slower* than the default of `0`, so we recommend leaving it at `0` unless you've benchmarked a speedup on your own hardware.
 
+Long videos no longer need special handling for memory. `.detect()` keeps results in RAM while they are small and, once they pass about 1 GB, moves them to a temporary file on disk and returns a `Fex` backed by that file. It behaves like any other `Fex`; the operating system loads only the parts you touch. Two environment variables adjust this if you need to: `PYFEAT_SPILL_GB` sets the size at which results move to disk, and `PYFEAT_TMPDIR` sets where the temporary file goes (it needs free space of roughly 9 KB per detected face for `Detectorv2`).
+
+To keep the results, call `fex.write("results.parquet")` and load them again with `read_feat("results.parquet")`. Parquet is the recommended format: it is about 2.5 times smaller than CSV, far faster to write, and remembers which columns are AUs, emotions, landmarks and so on. `fex.write()` also accepts `.csv`, `.tsv` and `.h5` file names. If you want results written to a file *while* a long job runs, pass `save="results.parquet"` (or a `.csv` name) to `.detect()`.
+
 ### How fast is video processing?
 
 Py-Feat's original release prioritized correctness and a seamless out-of-the-box experience over raw speed, and was quite slow (roughly 1–3 fps). That is no longer the case: **`Detectorv1` (v1) is now much faster, supports batching, and runs on the GPU (CUDA and MPS)**, and **`Detectorv2` is faster still** — it computes its whole multi-task output in a single forward pass. For current speed and accuracy numbers, see the [accuracy](../benchmarks/accuracy.md) and [speed](../benchmarks/Speed.md) benchmarks.

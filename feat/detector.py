@@ -45,6 +45,8 @@ from feat.utils import (
     N_OPENFACE_LANDMARKS_2D_FLAT,
 )
 from feat.utils.io import get_resource_path
+from feat.utils.stats import IdentityGallery, default_identity_threshold
+from feat.utils.storage import FexStore
 from feat.utils.image_operations import (
     convert_image_to_tensor,
     extract_face_from_bbox_torch,
@@ -917,7 +919,6 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
         skip_frames=None,
         progress_bar=True,
         save=None,
-        **kwargs,
     ):
         """
         Detects FEX from one or more imagathe files.
@@ -933,14 +934,35 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
             face_detection_threshold (float): value between 0-1 to determine if a face was detected; Default >= 0.5
             skip_frames (int or None): number of frames to skip to speed up inference (video only); Default None
             progress_bar (bool): Whether to show the tqdm progress bar. Default is True.
-            **kwargs: additional detector-specific kwargs
-            save (None or str or Path): if immediately append detections to a csv file at with the given name after processing each batch, which can be useful to interrupted/resuming jobs and saving memory/RAM
+            save (None or str or Path): also write each batch of results to this file as it is processed. ``.parquet`` (compact, keeps column-group metadata; a complete file is written when the run ends or is interrupted) or ``.csv`` (appended to batch by batch). Not needed to keep memory use down: large results are moved to a temporary file automatically.
 
         Returns:
-            pd.DataFrame: Concatenated results for all images in the batch
+            Fex: results for every face in every frame. Large results (past ``PYFEAT_SPILL_GB``, default 1 GB) are backed by a temporary file rather than RAM.
         """
 
         save = Path(save) if save else None
+        if face_identity_threshold is None:
+            face_identity_threshold = default_identity_threshold(
+                self.info["identity_model"]
+            )
+        gallery = IdentityGallery(face_identity_threshold)
+        fex_kwargs = dict(
+            au_columns=AU_LANDMARK_MAP["Feat"],
+            emotion_columns=FEAT_EMOTION_COLUMNS,
+            facebox_columns=FEAT_FACEBOX_COLUMNS,
+            landmark_columns=openface_2d_landmark_columns,
+            facepose_columns=FEAT_FACEPOSE_COLUMNS_6D,
+            gaze_columns=FEAT_GAZE_COLUMNS,
+            identity_columns=FEAT_IDENTITY_COLUMNS[1:],
+            detector="Feat",
+            face_model=self.info["face_model"],
+            landmark_model=self.info["landmark_model"],
+            au_model=self.info["au_model"],
+            emotion_model=self.info["emotion_model"],
+            facepose_model=self.info["facepose_model"],
+            identity_model=self.info["identity_model"],
+            gaze_model=self.info["gaze_model"],
+        )
 
         if data_type.lower() == "image":
             data_loader = DataLoader(
@@ -979,7 +1001,6 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
 
         data_iterator = tqdm(data_loader) if progress_bar else data_loader
 
-        batch_output = []
         frame_counter = 0
 
         try:
@@ -989,84 +1010,42 @@ class Detectorv1(nn.Module, PyTorchModelHubMixin):
                 f"When using `batch_size > 1`, all images must either have the same dimension or `output_size` should be something other than `None` to pad images prior to processing\n{e}"
             )
 
-        for batch_id, batch_data in enumerate(data_iterator):
-            faces_data = self.detect_faces(
-                batch_data["Image"],
-                face_size=self.face_size if hasattr(self, "face_size") else 112,
-                face_detection_threshold=face_detection_threshold,
-            )
-            batch_results = self.forward(faces_data, batch_data)
-
-            # Create metadata for each frame
-            file_names = []
-            frame_ids = []
-            for i, face in enumerate(faces_data):
-                n_faces = len(face["scores"])
-                if data_type.lower() == "video":
-                    current_frame_id = batch_data["Frame"].detach().numpy()[i]
-                else:
-                    current_frame_id = frame_counter + i
-                frame_ids.append(np.repeat(current_frame_id, n_faces))
-                file_names.append(np.repeat(batch_data["FileName"][i], n_faces))
-            batch_results["input"] = np.concatenate(file_names)
-            batch_results["frame"] = np.concatenate(frame_ids)
-
-            # Padded->original-frame coordinate inversion now happens
-            # inside forward() in tensor space; no post-hoc DataFrame walk
-            # is needed here. (`invert_padding_to_results` is still
-            # exported for any external caller that depended on it.)
-
-            if save:
-                # First batch truncates any pre-existing file; later batches
-                # append. mode="a" on every batch would let stale data from
-                # a previous detect() call survive — and the new run's
-                # header row would then be appended as a real row, which
-                # pd.read_csv later parses as a data row with column-name
-                # strings as values (poisoning compute_identities).
-                batch_results.to_csv(
-                    save,
-                    mode="w" if batch_id == 0 else "a",
-                    index=False,
-                    header=batch_id == 0,
+        with FexStore(save=save, metadata=fex_kwargs) as store:
+            for batch_id, batch_data in enumerate(data_iterator):
+                faces_data = self.detect_faces(
+                    batch_data["Image"],
+                    face_size=self.face_size if hasattr(self, "face_size") else 112,
+                    face_detection_threshold=face_detection_threshold,
                 )
-            else:
-                batch_output.append(batch_results)
-            # Use the actual batch size (may be smaller than `batch_size` for the
-            # last batch when len(dataset) is not divisible by batch_size).
-            frame_counter += batch_data["Image"].shape[0]
+                batch_results = self.forward(faces_data, batch_data)
 
-        # Build a single Fex once: either from the streamed CSV (save
-        # mode) or by concatenating the per-batch DataFrames forward()
-        # returned. See forward() comment for why we don't wrap per batch.
-        if save:
-            concat_df = pd.read_csv(save)
-        else:
-            concat_df = pd.concat(batch_output).reset_index(drop=True)
-        batch_output = Fex(
-            concat_df,
-            au_columns=AU_LANDMARK_MAP["Feat"],
-            emotion_columns=FEAT_EMOTION_COLUMNS,
-            facebox_columns=FEAT_FACEBOX_COLUMNS,
-            landmark_columns=openface_2d_landmark_columns,
-            facepose_columns=FEAT_FACEPOSE_COLUMNS_6D,
-            gaze_columns=FEAT_GAZE_COLUMNS,
-            identity_columns=FEAT_IDENTITY_COLUMNS[1:],
-            detector="Feat",
-            face_model=self.info["face_model"],
-            landmark_model=self.info["landmark_model"],
-            au_model=self.info["au_model"],
-            emotion_model=self.info["emotion_model"],
-            facepose_model=self.info["facepose_model"],
-            identity_model=self.info["identity_model"],
-            gaze_model=self.info["gaze_model"],
-        )
-        if data_type.lower() == "video":
-            batch_output["approx_time"] = [
-                dataset.calc_approx_frame_time(x)
-                for x in batch_output["frame"].to_numpy()
-            ]
-        batch_output.compute_identities(threshold=face_identity_threshold, inplace=True)
-        # Overwrite with approx_time and identity columns
-        if save:
-            batch_output.to_csv(save, mode="w", index=False)
-        return batch_output
+                # Create metadata for each frame
+                file_names = []
+                frame_ids = []
+                for i, face in enumerate(faces_data):
+                    n_faces = len(face["scores"])
+                    if data_type.lower() == "video":
+                        current_frame_id = batch_data["Frame"].detach().numpy()[i]
+                    else:
+                        current_frame_id = frame_counter + i
+                    frame_ids.append(np.repeat(current_frame_id, n_faces))
+                    file_names.append(np.repeat(batch_data["FileName"][i], n_faces))
+                batch_results["input"] = np.concatenate(file_names)
+                batch_results["frame"] = np.concatenate(frame_ids)
+
+                if data_type.lower() == "video":
+                    batch_results["approx_time"] = [
+                        dataset.calc_approx_frame_time(x)
+                        for x in batch_results["frame"].to_numpy()
+                    ]
+                batch_results["Identity"] = gallery.label(
+                    batch_results[FEAT_IDENTITY_COLUMNS[1:]].to_numpy(),
+                    frames=batch_results["frame"].to_numpy(),
+                )
+                store.append(batch_results)
+                # Use the actual batch size (may be smaller than `batch_size` for the
+                # last batch when len(dataset) is not divisible by batch_size).
+                frame_counter += batch_data["Image"].shape[0]
+
+            results = store.finish()
+        return Fex(results, **fex_kwargs)
