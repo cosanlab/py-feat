@@ -79,7 +79,7 @@ jobs:
           if [ "${{ matrix.pandas }}" != "latest" ]; then
             uv pip install "pandas==${{ matrix.pandas }}"
           fi
-          python -c "import pandas; print('pandas', pandas.__version__)"
+          uv pip freeze | grep -i '^pandas=='
 
       # torchcodec's macOS dylibs reference FFmpeg as @rpath/libav*.dylib but are
       # built with no LC_RPATH, so dlopen fails with "no LC_RPATH's found" —
