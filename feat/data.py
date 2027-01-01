@@ -2138,7 +2138,7 @@ class Fex(DataFrame):
             threshold = default_identity_threshold(getattr(self, "identity_model", None))
         # Faces in one frame are different people; the gallery method uses that.
         frames = None
-        if {"input", "frame"}.issubset(target.columns):
+        if "input" in target.columns and "frame" in target.columns:
             frames = (
                 pd.DataFrame(target[["input", "frame"]])
                 .groupby(["input", "frame"], sort=False, dropna=False)

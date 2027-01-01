@@ -283,7 +283,7 @@ class FexStore:
     def append(self, df):
         if self._columns is None:
             self._index = df.columns
-            self._columns = list(df.columns)
+            self._columns = df.columns.tolist()
             is_f32 = np.array([dtype == np.float32 for dtype in df.dtypes])
             # Positions, not names: looking up ~2,000 labels on every batch
             # costs more than everything else here put together.
