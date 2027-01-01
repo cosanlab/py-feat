@@ -206,7 +206,7 @@ def downsample(data, sampling_freq, target, target_type="samples", method="mean"
     group_idx = np.arange(n) // n_samples
     grouped = arr.groupby(group_idx)
     out = grouped.mean() if method == "mean" else grouped.median()
-    out.reset_index(drop=True, inplace=True)
+    out = out.reset_index(drop=True)
     return out if is_df else out.values
 
 

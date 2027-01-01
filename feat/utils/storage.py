@@ -158,7 +158,7 @@ class _ParquetSink:
         # ~2,000 pandas Series to hand over one column each is far slower.
         floats = iter(np.ascontiguousarray(df.iloc[:, np.flatnonzero(is_f32)].to_numpy().T))
         arrays, fields = [], []
-        for position, name in enumerate(df.columns):
+        for position, name in enumerate(df.columns.tolist()):
             if is_f32[position]:
                 array = pa.array(next(floats))
             else:
