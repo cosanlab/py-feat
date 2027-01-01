@@ -122,12 +122,14 @@ def read_feat(fexfile):
             return feat.Fex(d, filename=fexfile, **metadata)
     else:
         d = pd.read_csv(fexfile, sep="\t" if suffix == ".tsv" else ",")
-    au_columns = [col for col in d.columns if "AU" in col]
+    # Iterating an Arrow-backed column index (pandas 3) is slow; do it once.
+    names = d.columns.tolist()
+    au_columns = [col for col in names if "AU" in col]
     blendshape_columns = [col for col in MP_BLENDSHAPE_NAMES if col in d.columns] or None
     gaze_columns = [col for col in FEAT_GAZE_COLUMNS if col in d.columns] or None
 
-    is_v2 = {"valence", "arousal"}.issubset(d.columns) or any(
-        col.startswith("mesh_x_") for col in d.columns
+    is_v2 = {"valence", "arousal"}.issubset(names) or any(
+        col.startswith("mesh_x_") for col in names
     )
     if is_v2:
         return feat.Fex(

@@ -2111,7 +2111,7 @@ def _coerce_feature_input(feats, model):
         is_single = isinstance(feats, pd.Series)
         keep = ((lambda c: str(c).lower() in _EMOTION_ALIASES)
                 if model.feature_name == "emotion" else (lambda c: str(c) in cols))
-        renamed = {c: norm(c) for c in df.columns if keep(c)}
+        renamed = {c: norm(c) for c in df.columns.tolist() if keep(c)}
         df = df[list(renamed)].rename(columns=renamed)
         missing = [c for c in cols if c not in df.columns]
         if missing:

@@ -158,7 +158,7 @@ class _ParquetSink:
         # ~2,000 pandas Series to hand over one column each is far slower.
         floats = iter(np.ascontiguousarray(df.iloc[:, np.flatnonzero(is_f32)].to_numpy().T))
         arrays, fields = [], []
-        for position, name in enumerate(df.columns):
+        for position, name in enumerate(df.columns.tolist()):
             if is_f32[position]:
                 array = pa.array(next(floats))
             else:
@@ -283,7 +283,7 @@ class FexStore:
     def append(self, df):
         if self._columns is None:
             self._index = df.columns
-            self._columns = list(df.columns)
+            self._columns = df.columns.tolist()
             is_f32 = np.array([dtype == np.float32 for dtype in df.dtypes])
             # Positions, not names: looking up ~2,000 labels on every batch
             # costs more than everything else here put together.
