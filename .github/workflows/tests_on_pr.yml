@@ -28,6 +28,15 @@ jobs:
         # Every job must pass. Set a matrix entry to true (via `include`) to
         # let it fail without blocking.
         experimental: [false]
+        pandas: [latest]
+        # One extra job on the oldest pandas requirements.txt allows. pandas 2
+        # and 3 lay out a DataFrame's memory differently, and feat/data.py and
+        # feat/utils/storage.py branch on the major version.
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
+            experimental: false
+            pandas: "2.2.3"
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -67,6 +76,10 @@ jobs:
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
           echo "$PWD/.venv/Scripts" >> "$GITHUB_PATH"
           uv pip install . -r requirements-dev.txt
+          if [ "${{ matrix.pandas }}" != "latest" ]; then
+            uv pip install "pandas==${{ matrix.pandas }}"
+          fi
+          uv pip freeze | grep -i '^pandas=='
 
       # torchcodec's macOS dylibs reference FFmpeg as @rpath/libav*.dylib but are
       # built with no LC_RPATH, so dlopen fails with "no LC_RPATH's found" —
