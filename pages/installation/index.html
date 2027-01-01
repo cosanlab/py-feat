@@ -434,6 +434,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ffmpeg-for-video" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FFmpeg for video
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#running-tutorials-online-molab" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2187,6 +2198,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ffmpeg-for-video" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FFmpeg for video
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#running-tutorials-online-molab" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2304,6 +2326,45 @@ commands through it with <code>uv run</code>, e.g. <code>uv run python my_script
 <p>Py-Feat supports CPU and NVIDIA (CUDA) GPUs, and — since v0.7 — Apple Silicon
 GPUs via Metal (MPS). Pass <code>device='auto'</code> (or <code>device='mps'</code> / <code>device='cuda'</code>)
 when constructing a <code>Detectorv1</code> to use the GPU; the default is <code>cpu</code>.</p>
+</div>
+<h2 id="ffmpeg-for-video">FFmpeg for video<a class="headerlink" href="#ffmpeg-for-video" title="Permanent link">&para;</a></h2>
+<p>Py-Feat reads video through <a href="https://github.com/pytorch/torchcodec">torchcodec</a>,
+which loads FFmpeg's shared libraries at import time. Images need nothing extra;
+for video, install FFmpeg (versions 4 to 9 are supported) with your system's
+package manager:</p>
+<table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux (Debian/Ubuntu)</td>
+<td><code>sudo apt-get install ffmpeg</code></td>
+</tr>
+<tr>
+<td>macOS</td>
+<td><code>brew install ffmpeg</code></td>
+</tr>
+<tr>
+<td>Windows</td>
+<td><code>choco install ffmpeg-shared</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>On <strong>Windows</strong> the build must be a <em>shared</em> one that ships FFmpeg's DLLs
+(<code>avcodec-*.dll</code> and friends) next to <code>ffmpeg.exe</code>, and that <code>bin</code> folder
+must come first on <code>PATH</code>: torchcodec looks for the DLLs beside the
+<code>ffmpeg.exe</code> it finds. Chocolatey puts a shim <code>ffmpeg.exe</code> in its own folder,
+which holds no DLLs, so add the package's real <code>bin</code> folder (under
+<code>C:\ProgramData\chocolatey\lib\ffmpeg-shared\tools</code>) to <code>PATH</code> yourself.
+The plain <code>ffmpeg</code> Chocolatey package and most "essentials" downloads are
+static builds with no DLLs. Without the DLLs, video detection fails with
+<code>RuntimeError: Could not load libtorchcodec</code>.</p>
 </div>
 <h2 id="running-tutorials-online-molab">Running tutorials online (molab)<a class="headerlink" href="#running-tutorials-online-molab" title="Permanent link">&para;</a></h2>
 <p>Every tutorial page has an <strong>Open in molab</strong> button at the top that opens the
